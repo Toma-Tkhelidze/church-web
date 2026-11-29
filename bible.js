@@ -60,7 +60,44 @@
   const state = { version: VERSIONS[0], books: [], book: 1, chapter: 1, chapters: 1, verse: null, spread: 0, spreads: 1 };
   let loadSeq = 0;
 
+  // ფსალმუნები: holybible.ge სამივე თარგმანში ბერძნულ (სეპტუაგინტის) ნუმერაციას
+  // იყენებს — „უფალი ჩემი მწყემსია“ იქ 22-ე ფსალმუნია. ეკლესიის ბეჭდური ბიბლია და
+  // ქადაგებების მითითებები ებრაულ/ინგლისურ ნუმერაციას მისდევს (ფს. 23). საიტი
+  // ყველგან ბეჭდურ ნომერს აჩვენებს, holybible-იდან კი შესაბამის ბერძნულ თავ(ებ)ს
+  // ვიღებთ. ნაწილი: [ბერძნული თავი, პირველი მუხლი, ბოლო მუხლი, ნომრის წანაცვლება].
+  // ცხრილი 2015, 2013 და 2001 თარგმანებზე შემოწმდა ტექსტით (2026-11-29). 143-ე
+  // ფსალმუნის პირველი მუხლი holybible-ზე წინა ფსალმუნის (ბერძნ. 141) მე-8 მუხლია.
+  const PSALMS = 19;
+  function psalmParts(h) {
+    const END = 999;
+    if (h <= 8 || h >= 148) return [[h, 1, END, 0]];
+    if (h === 9) return [[9, 1, 20, 0]];
+    if (h === 10) return [[9, 21, END, -20]];
+    if (h <= 113) return [[h - 1, 1, END, 0]];
+    if (h === 114) return [[113, 1, 8, 0]];
+    if (h === 115) return [[113, 9, END, -8]];
+    if (h === 116) return [[114, 1, END, 0], [115, 1, END, 9]];
+    if (h <= 141) return [[h - 1, 1, END, 0]];
+    if (h === 142) return [[141, 1, 7, 0]];
+    if (h === 143) return [[141, 8, 8, -7], [142, 1, END, 1]];
+    if (h <= 146) return [[h - 1, 1, END, 0]];
+    return [[146, 1, END, 0], [147, 1, END, 11]]; // 147
+  }
+
   async function fetchChapter(version, book, chapter) {
+    if (book !== PSALMS) return fetchRaw(version, book, chapter);
+    const parts = psalmParts(chapter);
+    const raws = await Promise.all(parts.map(function (p) { return fetchRaw(version, book, p[0]); }));
+    const verses = [];
+    parts.forEach(function (p, i) {
+      raws[i].verses.forEach(function (v) {
+        if (v.n >= p[1] && v.n <= p[2]) verses.push({ n: v.n + p[3], text: v.text });
+      });
+    });
+    return { books: raws[0].books, chapters: raws[0].chapters, verses: verses };
+  }
+
+  async function fetchRaw(version, book, chapter) {
     const key = version.id + '/' + book + '/' + chapter;
     if (memo.has(key)) return memo.get(key);
     const url = API + '?w=' + (book + BOOK_OFFSET) + '&t=' + chapter
@@ -115,7 +152,8 @@
   // იგივე თავი holybible.ge-ს საკუთარ გვერდზე — თუ ჩვენთან ვერ ჩაიტვირთა.
   function siteUrl() {
     return SITE + '/geo/bible/' + encodeURIComponent(state.version.name.replace(/ /g, '-'))
-      + '/' + (state.book + BOOK_OFFSET) + '/' + state.chapter + '/0/0/1';
+      + '/' + (state.book + BOOK_OFFSET) + '/'
+      + (state.book === PSALMS ? psalmParts(state.chapter)[0][0] : state.chapter) + '/0/0/1';
   }
 
   function fill(select, items, value) {
