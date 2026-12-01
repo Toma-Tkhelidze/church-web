@@ -738,6 +738,13 @@
     else render(false); // თარგმანი შეიცვალა — ბოქსი ახალ ტექსტს აჩვენებს; ახალ თავზე — მუხლების რაოდენობას
   }
 
+  // bible.js თავს მანამ არ ხატავს, სანამ ეს არ მზადდება (≤1.5 წმ) — სათაურები ტექსტთან ერთად
+  // ჩნდება და ტექსტი აღარ ხტება. მზა მონაცემით onChapter-ის await-ები იმავე კადრში სრულდება.
+  const chapterReady = (v, b, c) => Promise.all([getChapter(b, c), getJSON('figures'), abbrReady]);
+  B.prepare = (v, b, c) => (v && v.id === '2015' ? chapterReady(v, b, c) : null);
+  // შემდეგი თავის მასალა წინასწარ (bible.js, ტექსტის ჩატვირთვიდან ცოტა ხანში)
+  B.prefetch = (v, b, c) => { if (v && v.id === '2015') chapterReady(v, b, c).catch(() => {}); };
+
   /* ===== მოვლენები ===== */
   root.addEventListener('bible:rendered', e => { onChapter(e.detail); fitPanel(); });
   els.text.addEventListener('click', e => {

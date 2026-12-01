@@ -21,7 +21,7 @@ try {
   importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js');
 } catch (e) { /* push-ის გარეშე ვაგრძელებთ */ }
 
-const VERSION = 'v13';
+const VERSION = 'v14';
 const SHELL_CACHE = 'efck-shell-' + VERSION;
 const RUNTIME_CACHE = 'efck-runtime-' + VERSION;
 

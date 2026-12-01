@@ -461,15 +461,52 @@
     });
   }
 
+  const PREPARE_WAIT = 1500;
+  // promise, რომელიც არასოდეს ვარდება და ms-ზე მეტს არ ელოდება
+  function withTimeout(promise, ms) {
+    if (!promise || typeof promise.then !== 'function') return null;
+    return new Promise(function (resolve) {
+      const t = setTimeout(resolve, ms);
+      promise.then(function () { clearTimeout(t); resolve(); }, function () { clearTimeout(t); resolve(); });
+    });
+  }
+
+  // შემდეგი თავი წინასწარ — გადასვლისას ტექსტი მაშინვე ჩანს (ფაილი პატარაა, საიტიდან მოდის)
+  function prefetchNext() {
+    const v = state.version;
+    let b = state.book;
+    let c = state.chapter + 1;
+    if (c > (PRINTED_CHAPTERS[b - 1] || state.chapters)) { b++; c = 1; }
+    if (b > 66) return;
+    setTimeout(function () {
+      fetchChapter(v, b, c).catch(function () { /* გადასვლისას თავიდან ვცდით */ });
+      if (window.efckBible && window.efckBible.prefetch) window.efckBible.prefetch(v, b, c);
+    }, 1200);
+  }
+
   async function load(opts) {
     opts = opts || {};
     const seq = ++loadSeq;
     root.classList.add('is-loading');
     els.version.value = state.version.id;
 
+    // განმარტებების ფენა (bible-commentary.js) თავის სათაურებს ცალკე, ვორკერიდან იღებს. თუ ტექსტი
+    // მათზე ადრე დაიხატება, სათაურები („დავრდომილის განკურნება…“) მერე ჩნდება და ტექსტი ქვემოთ
+    // ხტება (თომა, 2026-12-01). ამიტომ ორივეს ერთად ველოდებით — მაგრამ არაუმეტეს PREPARE_WAIT-ისა,
+    // რომ ნელმა ვორკერმა ბიბლიის ტექსტი არ დააყოვნოს.
+    // (გვერდის პირველ ჩატვირთვაზე ფენა ჯერ არ არის — მაშინ ტექსტის მოსვლის შემდეგ ვკითხულობთ)
+    const makePrep = function () {
+      return window.efckBible && window.efckBible.prepare
+        ? withTimeout(window.efckBible.prepare(state.version, state.book, state.chapter), PREPARE_WAIT)
+        : null;
+    };
+    let prep = makePrep();
+
     let data;
     try {
       data = await fetchChapter(state.version, state.book, state.chapter);
+      if (!prep) prep = makePrep();
+      if (prep) await prep;
     } catch (err) {
       if (seq !== loadSeq) return;
       // წამიერი შეფერხება ხშირია — ერთხელ ჩუმად ვცდით თავიდან.
@@ -535,6 +572,7 @@
       ], { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
     }
     scheduleTrack();
+    prefetchNext();
   }
 
   function stepChapter(delta, opts) {
