@@ -351,10 +351,37 @@
     return window.innerWidth >= 768 ? TABLET_HEADER : 0;
   }
 
-  function scrollToReader() {
-    const top = root.getBoundingClientRect().top + window.scrollY - readerOffset();
-    if (window.scrollY > top) window.scrollTo({ top: top, behavior: 'smooth' });
+  function readerTop() {
+    return Math.max(0, root.getBoundingClientRect().top + window.scrollY - readerOffset());
   }
+
+  // ტელეფონზე „შემდეგი თავი" ახალი თავის თავში, პირველ მუხლზე უნდა გადაგიყვანოს (თომა,
+  // 2026-12-01). ნელ (smooth) სქროლს ტელეფონის ბრაუზერი წყვეტდა — ახალი თავის ტექსტი და
+  // განმარტებების სათაურები სწორედ მაშინ ჩნდება და გვერდის სიმაღლე იცვლება. ამიტომ
+  // ტელეფონზე მყისიერად ხტება და ცოტა ხანში კიდევ ერთხელ ამოწმებს, თუ მკითხველს თავად არ დაუსქროლავს.
+  let jumpTimers = [];
+  function cancelJump() {
+    jumpTimers.forEach(clearTimeout);
+    jumpTimers = [];
+  }
+
+  function scrollToReader() {
+    const top = readerTop();
+    if (window.scrollY <= top) return;
+    if (isWide()) {
+      window.scrollTo({ top: top, behavior: 'smooth' });
+      return;
+    }
+    cancelJump();
+    const jump = function () { window.scrollTo({ top: readerTop(), behavior: 'instant' }); };
+    jump();
+    [120, 450].forEach(function (ms) {
+      jumpTimers.push(setTimeout(function () {
+        if (Math.abs(window.scrollY - readerTop()) > 2) jump();
+      }, ms));
+    });
+  }
+  ['touchstart', 'wheel'].forEach(function (t) { window.addEventListener(t, cancelJump, { passive: true }); });
 
   /* ბიბლია ყველა ეკრანზე ერთ სვეტადაა (2026-12-01-მდე კომპიუტერზე ორგვერდიანი
      „გაშლილი წიგნი“ იყო ფურცვლით — განმარტების ბოქსისთვის ერთი სვეტი აირჩია თომამ). */
