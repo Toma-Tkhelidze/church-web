@@ -487,20 +487,12 @@
             /* ქვედა ტაბ-ბარს ზემოდან */
             .bible-toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
         }
-        .bible-hint {
-            max-width: 820px;
-            margin: 16px auto 0;
-            color: var(--bb-muted);
-            font-size: 0.86rem;
-            text-align: center;
-        }
 
         /* ===== კომპიუტერი (1000px-დან): ბიბლია ერთ სვეტად, მთელ სიგანეზე =====
            (ორგვერდიანი „გაშლილი წიგნი“ 2026-12-01-ს შეიცვალა — განმარტების ბოქსი
            ტექსტის მარჯვნივ იხსნება, bible-commentary.css). თავის ისრები — მრგვალი
            ღილაკები ტექსტის ორივე მხარეს, ეკრანის შუა სიმაღლეზე (.bc-sides). */
         @media (min-width: 1000px) {
-            .bible-hint { max-width: 1400px; }
             .bible-body h2 { margin-bottom: 14px; }
             .bible-book {
                 display: block;
@@ -531,7 +523,6 @@
             #bibleChapter, .bible-dd--chapter { flex: 1 1 80px; }
             #bibleVerse, .bible-dd--verse { flex: 1 1 80px; }
             .bible-themes { margin-right: 2px; padding-right: 6px; }
-            .bible-hint { display: none; }
         }
 
         /* ===== ტელეფონი და პლანშეტი (999px-მდე): კითხვა მთელ ეკრანზე =====
@@ -557,7 +548,7 @@
                 background: transparent;
                 overflow: visible;
             }
-            .bible-toolbar, .bible-hint { display: none; }
+            .bible-toolbar { display: none; }
             /* საიტის ფუტერიც ქრება (თომა, 2026-12-01) — გვერდი ბიბლიის ტექსტით და
                წყაროს ზოლით მთავრდება; ნავიგაცია ქვედა ზოლშია */
             .site-footer { display: none; }
@@ -1165,7 +1156,6 @@
                 <figure><img id="bcLightboxImg" alt=""><figcaption id="bcLightboxCap"></figcaption></figure>
             </div>
             <div class="bible-toast" id="bibleToast" role="status" hidden></div>
-            <p class="bible-hint"><span class="bc-only">მუხლზე დაჭერით მის განმარტებას ნახავ. </span>ისრებით ← → თავი იცვლება. ბოლო წაკითხული ადგილი ავტომატურად ინახება.</p>
         </section>
 
     </main>
