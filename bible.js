@@ -1,8 +1,8 @@
 /**
- * ბიბლიის მკითხველი — 2015 („ახალი გადამუშავებული გამოცემა“, © საქართველოს
- * სახარების რწმენის ეკლესია) საიტზევეა შენახული (data/bible/2015, fetchLocal);
- * 2013 და 2001 holybible.ge-დან მოდის (მათი თანხმობით, 2026 სექტემბერი).
- * ყველაფერი ჩვენს გვერდზე, ჩვენი დიზაინით იკითხება.
+ * ბიბლიის მკითხველი — სამივე თარგმანი (2015, 2013, 2001; © საქართველოს სახარების
+ * რწმენის ეკლესია) საიტზევეა შენახული (data/bible/<თარგმანი>, fetchLocal) და ჩვენს
+ * გვერდზე, ჩვენი დიზაინით იკითხება. ტექსტი თავდაპირველად holybible.ge-დან ჩამოიწერა
+ * (2026-12-01); holybible.ge ახლა მხოლოდ სათადარიგოა (fetchRemote).
  *
  * service.php-ის ენა: w = წიგნის ნომერი + 3 (სიის პირველი სამი ელემენტი
  * სათაურებია: „ბიბლია", „ძველი აღთქმა", „ახალი აღთქმა"), t = თავი,
@@ -37,9 +37,9 @@
   // „ახალი ქვეყნიერების თარგმანი" (იეჰოვას მოწმეების გამოცემა) განზრახ არ არის.
   // code — მოკლე წარწერა ტელეფონის ზედა ზოლში
   const VERSIONS = [
-    { id: '2015', code: '2015', name: 'ახალი გადამუშავებული გამოცემა 2015', short: 'გადამუშავებული 2015', local: true },
-    { id: 'sbs2013', code: '2013', name: 'სბს–2013', short: 'ბიბლიური საზოგადოება 2013' },
-    { id: 'sbs2001', code: '2001', name: 'სბს–სტოკჰოლმი 2001', short: 'სტოკჰოლმი 2001' }
+    { id: '2015', code: '2015', name: 'ახალი გადამუშავებული გამოცემა 2015', short: 'გადამუშავებული 2015', credit: 'ახალი გადამუშავებული გამოცემა 2015' },
+    { id: 'sbs2013', code: '2013', name: 'სბს–2013', short: 'ბიბლიური საზოგადოება 2013', credit: 'ბიბლიური საზოგადოება 2013' },
+    { id: 'sbs2001', code: '2001', name: 'სბს–სტოკჰოლმი 2001', short: 'სტოკჰოლმი 2001', credit: 'სტოკჰოლმი 2001' }
   ];
 
   const root = document.getElementById('bibleReader');
@@ -55,6 +55,7 @@
     prevBottom: root.querySelector('#biblePrevBottom'),
     nextBottom: root.querySelector('#bibleNextBottom'),
     title: root.querySelector('#bibleTitle'),
+    source: root.querySelector('#bibleSource'),
     text: root.querySelector('#bibleText'),
     status: root.querySelector('#bibleStatus'),
     fontDown: root.querySelector('#bibleFontDown'),
@@ -130,8 +131,9 @@
     return [[book, chapter, 1, 999, 0]];
   }
 
-  // 2015 — ჩვენთან შენახული ასლი (data/bible/2015/<წიგნი>/<თავი>.json, ბეჭდური ნუმერაციით;
-  // თომა, 2026-12-01: holybible.ge-ზე დამოკიდებული აღარ ვართ). 2013 და 2001 ისევ holybible.ge-დან.
+  // სამივე თარგმანი ჩვენთანაა შენახული (data/bible/<თარგმანი>/<წიგნი>/<თავი>.json, ბეჭდური
+  // ნუმერაციით; თომა, 2026-12-01: holybible.ge-ზე დამოკიდებული აღარ ვართ). holybible.ge მხოლოდ
+  // სათადარიგოა — თუ ჩვენი ფაილი რატომღაც ვერ ჩაიტვირთა.
   const LOCAL_DATA = new URL('data/bible/', (document.currentScript && document.currentScript.src) || location.href).href;
   // წიგნების სახელები (holybible-ის სია, ბეჭდური 1–2 სამუელი / 1–2 მეფეთა) — ადგილობრივი თარგმანისთვის
   const BOOK_NAMES = ['დაბადება', 'გამოსვლა', 'ლევიანნი', 'რიცხვნი', 'მეორე რჯული', 'იესო ნავეს ძე', 'მსაჯული', 'რუთი',
@@ -145,7 +147,7 @@
     'ტიტეს მიმართ', 'ფილიმონის მიმართ', 'ებრაელთა მიმართ', 'გამოცხადება'];
 
   async function fetchLocal(version, book, chapter) {
-    const key = version.id + '/' + book + '/' + chapter;
+    const key = 'local:' + version.id + '/' + book + '/' + chapter; // holybible-ის ნედლი თავისგან ცალკე
     if (!memo.has(key)) {
       const p = (async function () {
         const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -170,7 +172,17 @@
   }
 
   async function fetchChapter(version, book, chapter) {
-    if (version.local) return fetchLocal(version, book, chapter);
+    try {
+      return await fetchLocal(version, book, chapter);
+    } catch (err) {
+      // ინტერნეტი საერთოდ არ არის — holybible-ის ცდას აზრი არ აქვს
+      if (navigator.onLine === false) throw err;
+      return fetchRemote(version, book, chapter);
+    }
+  }
+
+  // სათადარიგო: holybible.ge (ძველი გზა), იგივე ბეჭდური ნუმერაციით
+  async function fetchRemote(version, book, chapter) {
     const parts = chapterParts(version, book, chapter);
     const raws = await Promise.all(parts.map(function (p) { return fetchRaw(version, p[0], p[1]); }));
     const verses = [];
@@ -499,6 +511,7 @@
     }), String(state.chapter));
 
     els.title.textContent = chapterTitle();
+    if (els.source) els.source.textContent = 'ტექსტი: ' + (state.version.credit || state.version.short);
     setStatus('');
     const hasText = data.verses.some(function (v) { return v.text; });
     renderVerses(data.verses);
