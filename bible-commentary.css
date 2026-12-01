@@ -236,6 +236,12 @@ body.bc-resizing .bc-panel { transition: none !important; }
     scrollbar-width: thin; scrollbar-color: var(--bb-line) transparent;
 }
 .bc-panel__body { position: relative; }
+/* საავტორო უფლება — ყოველი განმარტებისა და მასალის ბოლოს (თომა, 2026-12-01) */
+.bc-panel__body:not(:empty)::after {
+    content: "© საქართველოს სახარების რწმენის ეკლესია. ყველა უფლება დაცულია. განმარტებების კოპირება და გავრცელება ნებართვის გარეშე აკრძალულია.";
+    display: block; margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--bb-line);
+    color: var(--bb-muted, #8a8170); font-size: 0.78rem; line-height: 1.5;
+}
 /* „A+ / A-“ ბოქსსაც ადიდებს: --bible-fs = ბიბლიის ტექსტის ზომა (საწყისი 19px) */
 .bc-panel__body, .bc-panel__quote { zoom: calc(var(--bible-fs, 19) / 19); }
 

@@ -1,4 +1,9 @@
 User-agent: *
 Allow: /
+# ბიბლიის განმარტებები — © საქართველოს სახარების რწმენის ეკლესია.
+# მონაცემთა ფაილებს და ილუსტრაციებს ბოტები არ უნდა აგროვებდნენ
+# (გვერდი ბიბლია ონლაინ ისევ ინდექსირდება).
+Disallow: /data/commentary/
+Disallow: /pages/images/commentary/
 
 Sitemap: https://efckutaisi.ge/sitemap.xml
