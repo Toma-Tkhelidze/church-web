@@ -51,6 +51,8 @@ html body { overflow-x: clip !important; }
 .bc-tools { display: flex; gap: 8px; flex: none; }
 /* 2013/2001: განმარტებები არ არის (თომა, 2026-12-01) — მკითხველი ცოცხალი საიტისას ემსგავსება */
 .bc-off .bc-tools, .bc-off .bc-only, .bc-off .bc-intro, .bc-off .bc-heading { display: none !important; }
+/* მხოლოდ 2013/2001-ში (holybible.ge-დან მოსული ტექსტის წყარო) */
+body:not(.bc-off) .bc-off-only { display: none !important; }
 .bc-tool {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 14px;
     border: 1px solid var(--bb-ctrl-border); border-radius: 10px; background: var(--bb-ctrl); color: var(--bb-text);

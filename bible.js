@@ -1,6 +1,8 @@
 /**
- * ბიბლიის მკითხველი — ტექსტი holybible.ge-დან მოდის (მათი თანხმობით,
- * 2026 სექტემბერი) და პირდაპირ ჩვენს გვერდზე, ჩვენი დიზაინით იკითხება.
+ * ბიბლიის მკითხველი — 2015 („ახალი გადამუშავებული გამოცემა“, © საქართველოს
+ * სახარების რწმენის ეკლესია) საიტზევეა შენახული (data/bible/2015, fetchLocal);
+ * 2013 და 2001 holybible.ge-დან მოდის (მათი თანხმობით, 2026 სექტემბერი).
+ * ყველაფერი ჩვენს გვერდზე, ჩვენი დიზაინით იკითხება.
  *
  * service.php-ის ენა: w = წიგნის ნომერი + 3 (სიის პირველი სამი ელემენტი
  * სათაურებია: „ბიბლია", „ძველი აღთქმა", „ახალი აღთქმა"), t = თავი,
@@ -35,7 +37,7 @@
   // „ახალი ქვეყნიერების თარგმანი" (იეჰოვას მოწმეების გამოცემა) განზრახ არ არის.
   // code — მოკლე წარწერა ტელეფონის ზედა ზოლში
   const VERSIONS = [
-    { id: '2015', code: '2015', name: 'ახალი გადამუშავებული გამოცემა 2015', short: 'გადამუშავებული 2015' },
+    { id: '2015', code: '2015', name: 'ახალი გადამუშავებული გამოცემა 2015', short: 'გადამუშავებული 2015', local: true },
     { id: 'sbs2013', code: '2013', name: 'სბს–2013', short: 'ბიბლიური საზოგადოება 2013' },
     { id: 'sbs2001', code: '2001', name: 'სბს–სტოკჰოლმი 2001', short: 'სტოკჰოლმი 2001' }
   ];
@@ -128,7 +130,47 @@
     return [[book, chapter, 1, 999, 0]];
   }
 
+  // 2015 — ჩვენთან შენახული ასლი (data/bible/2015/<წიგნი>/<თავი>.json, ბეჭდური ნუმერაციით;
+  // თომა, 2026-12-01: holybible.ge-ზე დამოკიდებული აღარ ვართ). 2013 და 2001 ისევ holybible.ge-დან.
+  const LOCAL_DATA = new URL('data/bible/', (document.currentScript && document.currentScript.src) || location.href).href;
+  // წიგნების სახელები (holybible-ის სია, ბეჭდური 1–2 სამუელი / 1–2 მეფეთა) — ადგილობრივი თარგმანისთვის
+  const BOOK_NAMES = ['დაბადება', 'გამოსვლა', 'ლევიანნი', 'რიცხვნი', 'მეორე რჯული', 'იესო ნავეს ძე', 'მსაჯული', 'რუთი',
+    '1 სამუელი', '2 სამუელი', '1 მეფეთა', '2 მეფეთა', '1 ნეშტთა', '2 ნეშტთა', 'ეზრა', 'ნეემია', 'ესთერი', 'იობი',
+    'ფსალმუნები', 'იგავნი სოლომონისა', 'ეკლესიასტე', 'ქებათა-ქება სოლომონისა', 'ესაია', 'იერემია', 'გოდება იერემიასი',
+    'ეზეკიელი', 'დანიელი', 'ოსია', 'იოველი', 'ამოსი', 'აბდია', 'იონა', 'მიქა', 'ნაუმი', 'აბაკუმი', 'სოფონია', 'ანგია',
+    'ზაქარია', 'მალაქია', 'მათეს სახარება', 'მარკოზის სახარება', 'ლუკას სახარება', 'იოანეს სახარება', 'მოციქულთა საქმეები',
+    'იაკობის წერილი', '1 პეტრეს წერილი', '2 პეტრეს წერილი', '1 იოანე', '2 იოანე', '3 იოანე', 'იუდა', 'რომაელთა მიმართ',
+    '1 კორინთელთა მიმართ', '2 კორინთელთა მიმართ', 'გალატელთა მიმართ', 'ეფესელთა მიმართ', 'ფილიპელთა მიმართ',
+    'კოლასელთა მიმართ', '1 თესალონიკელთა მიმართ', '2 თესალონიკელთა მიმართ', '1 ტიმოთეს მიმართ', '2 ტიმოთეს მიმართ',
+    'ტიტეს მიმართ', 'ფილიმონის მიმართ', 'ებრაელთა მიმართ', 'გამოცხადება'];
+
+  async function fetchLocal(version, book, chapter) {
+    const key = version.id + '/' + book + '/' + chapter;
+    if (!memo.has(key)) {
+      const p = (async function () {
+        const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        const timer = ctrl && setTimeout(function () { ctrl.abort(); }, FETCH_TIMEOUT);
+        try {
+          const res = await fetch(LOCAL_DATA + version.id + '/' + book + '/' + chapter + '.json', ctrl ? { signal: ctrl.signal } : undefined);
+          if (!res.ok) throw new Error('bible ' + res.status);
+          const data = await res.json();
+          return {
+            books: BOOK_NAMES,
+            chapters: PRINTED_CHAPTERS[book - 1],
+            verses: (data.v || []).map(function (v) { return { n: v[0], text: v[1] }; })
+          };
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      })();
+      memo.set(key, p);
+      p.catch(function () { memo.delete(key); });
+    }
+    return memo.get(key);
+  }
+
   async function fetchChapter(version, book, chapter) {
+    if (version.local) return fetchLocal(version, book, chapter);
     const parts = chapterParts(version, book, chapter);
     const raws = await Promise.all(parts.map(function (p) { return fetchRaw(version, p[0], p[1]); }));
     const verses = [];
