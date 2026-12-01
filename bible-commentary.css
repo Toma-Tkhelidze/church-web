@@ -1,0 +1,480 @@
+/* ბიბლია განმარტებებით (bible-commentary.js): ერთი სვეტი + განმარტების ბოქსი.
+   კომპიუტერზე (1000px-დან) — თომას მიერ დადასტურებული მაკეტი 3 (2026-11-30):
+   ნომერი მარცხენა სვეტში, განმარტებიანი მუხლის წინ ოქროსფერი წერტილი, ბოქსი მარჯვნივ.
+   ტელეფონსა და პლანშეტზე — bible.html-ის მუქი ზოლი, ნომერი სტრიქონში, წერტილის
+   გარეშე (განმარტებიანი მუხლის ნომერი ოქროსფერია, დანარჩენი — ნაცრისფერი), ბოქსი
+   ქვემოდან. ფერები მკითხველის ცვლადებიდანაა (--bb-*), ამიტომ სამივე ფონზე მუშაობს. */
+
+/* body-ს და მკითხველის overflow: hidden მიმაგრებულ (sticky) ბოქსს და ისრებს თიშავდა;
+   clip იგივეს აკეთებს, ოღონდ გადახვევის ყუთს არ ქმნის. */
+html body { overflow-x: clip !important; }
+.bible-reader { overflow: clip; }
+
+.bible-section {
+    --bc-panel: #fbf7ee;
+    --bc-card: #fffdf8;
+    --bc-quote: #f3e6c4;
+    --bc-sel: rgba(170, 149, 79, 0.14);
+    --bc-hover: rgba(120, 90, 30, 0.07);
+    --bc-gold-soft: rgba(170, 149, 79, 0.11);
+    --c-ww: #6f86ad;
+    --c-tia: #5f9070;
+}
+.bible-section[data-theme="dark"] {
+    --bc-panel: #1f1f1f;
+    --bc-card: #252525;
+    --bc-quote: #2a2516;
+    --bc-sel: rgba(201, 178, 106, 0.12);
+    --bc-hover: rgba(255, 255, 255, 0.05);
+    --bc-gold-soft: rgba(201, 178, 106, 0.1);
+    --c-ww: #8ea3c8;
+    --c-tia: #7fb08f;
+}
+.bible-section[data-theme="light"] {
+    --bc-panel: #faf8f3;
+    --bc-card: #ffffff;
+    --bc-quote: #fbf1d3;
+    --bc-sel: rgba(170, 149, 79, 0.1);
+    --bc-hover: rgba(0, 0, 0, 0.04);
+    --bc-gold-soft: rgba(170, 149, 79, 0.08);
+}
+
+/* ===== მთელ ეკრანზე: მკითხველი ბარათი აღარ არის — კიდიდან კიდემდე ===== */
+.bible-reader { max-width: none; width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+@media (min-width: 1000px) {
+    .bible-section { padding: 0 0 56px; }
+    /* ზედა ზოლი: ფონი კიდიდან კიდემდეა, ამრჩევები კი შუაში, ვიწრო ზოლად (920px) */
+    .bible-toolbar { padding-left: max(18px, calc((100% - 920px) / 2)); padding-right: max(18px, calc((100% - 920px) / 2)); }
+}
+/* თარგმანის გვერდით: „წიგნის შესავალი“ და „რუკები და მასალები“ */
+.bible-toolbar .bible-dd--version { flex: 1 1 240px; }
+.bc-tools { display: flex; gap: 8px; flex: none; }
+/* 2013/2001: განმარტებები არ არის (თომა, 2026-12-01) — მკითხველი ცოცხალი საიტისას ემსგავსება */
+.bc-off .bc-tools, .bc-off .bc-only, .bc-off .bc-intro, .bc-off .bc-heading { display: none !important; }
+.bc-tool {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 14px;
+    border: 1px solid var(--bb-ctrl-border); border-radius: 10px; background: var(--bb-ctrl); color: var(--bb-text);
+    font-size: 0.86rem; white-space: nowrap; cursor: pointer; transition: border-color 0.2s ease, background 0.2s ease;
+}
+.bc-tool i { color: var(--gold); }
+.bc-tool:hover { border-color: var(--gold); }
+.bc-tool.is-active { border-color: var(--gold); background: var(--bc-gold-soft); }
+.bc-tool:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.bc-break { flex-basis: 100%; height: 0; }
+.bc-short { display: none; }
+
+/* ⋮ მენიუს მასალები (ტელეფონი) — მენიუს მუქ ფერში */
+.bible-pop__tools { display: grid; gap: 4px; margin: 4px -8px 6px; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.bible-pop .bc-tool {
+    justify-content: flex-start; gap: 12px; width: 100%; min-height: 46px; padding: 0 12px;
+    border: 0; border-radius: 10px; background: none; color: rgba(255, 255, 255, 0.9); font-size: 0.92rem;
+}
+.bible-pop .bc-tool i { width: 18px; text-align: center; }
+.bible-pop .bc-tool:active, .bible-pop .bc-tool:focus-visible { background: rgba(255, 255, 255, 0.07); outline: none; }
+.bible-pop .bc-tool.is-active { background: rgba(170, 149, 79, 0.14); color: var(--gold); }
+
+/* მისასალმებელი ბარათის ტექსტი: კომპიუტერზე წერტილზე მიუთითებს, ტელეფონზე — ნომერზე */
+.bc-narrow-only { display: none; }
+@media (max-width: 999px) {
+    .bc-wide-only { display: none; }
+    .bc-narrow-only { display: inline; }
+}
+
+/* ===== ბიბლიის ბოქსი: ერთი სვეტი ===== */
+.bible-text .bible-verse.is-marked .bible-verse__num { background: none; color: var(--gold); padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+.bible-verse__text { min-width: 0; }
+@media (min-width: 1000px) {
+    /* მუხლი — ცალკე სტრიქონიდან; ნომერი მარცხენა კიდეზე, ტექსტი მის გვერდით */
+    .bible-text .bible-verse,
+    .bible-text .bible-verse.is-highlight {
+        display: grid; grid-template-columns: 2em minmax(0, 1fr); column-gap: 0.6em;
+        margin: 0 -0.75em 0.12em -0.4em; padding: 0.12em 0.75em 0.12em 0.4em;
+        border-radius: 12px; scroll-margin: 120px 0 120px;
+    }
+    .bible-text .bible-verse__num {
+        display: block; position: relative; align-self: start; min-width: 0; margin: 0;
+        text-align: right; font-size: 0.6em; line-height: 3.083; vertical-align: baseline;
+    }
+    /* მუხლი, რომელსაც განმარტება აქვს: ნომრის წინ ოქროსფერი წერტილი */
+    /* (2026-12-01: 5px → 7px და ნომერიც ოქროსფერია — ადრე ზოგს შეიძლება გამოპარვოდა) */
+    .bible-verse.bc-has .bible-verse__num { color: var(--bb-num); }
+    .bible-verse.bc-has .bible-verse__num::before {
+        content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; vertical-align: 0.12em;
+        border-radius: 50%; background: var(--gold);
+    }
+}
+/* ტელეფონი და პლანშეტი: წერტილის გარეშე (თომა, 2026-12-01) — 2015-ში განმარტებიანი
+   მუხლის ნომერი ოქროსფერია, დანარჩენისა ნაცრისფერი; 2013/2001-ში ყველა ოქროსფერი რჩება */
+@media (max-width: 999px) {
+    body:not(.bc-off) .bible-verse__num { color: var(--bb-muted); }
+    body:not(.bc-off) .bible-verse.bc-has .bible-verse__num { color: var(--bb-num); }
+    /* ბოქსში გახსნილი მუხლი კიდიდან კიდემდე, როგორც არჩეული მუხლი (bible.html) */
+    .bible-text .bible-verse.bc-sel { margin-left: -18px; margin-right: -18px; padding-left: 18px; padding-right: 18px; }
+}
+/* კლავიატურით მონიშნული მუხლი */
+.bible-text .bible-verse:focus { outline: none; }
+.bible-text .bible-verse:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 10px; }
+.bible-verse.bc-has, .bible-body.bc-open .bible-verse { cursor: pointer; }
+@media (hover: hover) {
+    .bible-verse.bc-has:hover, .bible-body.bc-open .bible-verse:hover { background: var(--bc-hover); }
+}
+/* მუხლი, რომლის განმარტებაც ბოქსშია */
+.bible-text .bible-verse.bc-sel { background: var(--bc-sel); box-shadow: inset 3px 0 0 var(--gold); }
+.bible-verse.bc-sel .bible-verse__text { text-decoration: underline dotted var(--gold); text-decoration-thickness: 1.5px; text-underline-offset: 0.3em; }
+
+/* მონაკვეთის სათაური „ბიბლია კომენტარებით“-დან */
+.bc-heading {
+    margin: 1.35em 0 0.4em;
+    font-size: 0.84em; line-height: 1.4; color: var(--bb-num);
+}
+.bible-text > .bc-heading:first-child { margin-top: 0; }
+
+@media (min-width: 1000px) {
+    .bc-heading { padding-left: calc(2.6em / 0.84); }
+    .bible-book .bible-text { padding: 0 max(72px, 9vw); box-sizing: border-box; }
+    .bible-body { padding: 26px 0 24px; }
+    /* თავის ისრები ეკრანის შუა სიმაღლეზე რჩება, სანამ ტექსტს კითხულობ */
+    .bc-sides { position: sticky; top: 50vh; z-index: 4; height: 0; }
+}
+@media (max-width: 999px) {
+    /* ისრები ტექსტის ქვეშ, ორ მხარეს (bible.html-ის .bible-book ბადე) */
+    .bc-sides { display: contents; }
+    .bible-book .bible-text { order: -1; }
+}
+
+/* ===== განმარტების ბოქსი ===== */
+.bc-panel {
+    display: flex; flex-direction: column; min-width: 0; min-height: 0;
+    border: 1px solid var(--bb-line); border-radius: 18px; background: var(--bc-panel); color: var(--bb-text);
+    box-shadow: 0 18px 45px var(--bb-shadow); overflow: hidden;
+}
+.bc-panel[hidden], .bc-scrim[hidden], .bc-lightbox[hidden], .bc-panel__quote[hidden], .bc-tabs[hidden], .bc-iconbtn[hidden] { display: none !important; }
+/* ცარიელი ბოქსი (ახალ თავზე, მუხლის არჩევამდე) */
+.bc-pick { padding: 44px 12px 20px; text-align: center; }
+.bc-pick i { font-size: 1.7rem; color: var(--bb-num); opacity: 0.85; }
+.bc-pick__t { margin: 12px 0 6px; font-family: 'FiraGO-SemiBold', sans-serif; font-feature-settings: "case" on; font-size: 1.02rem; letter-spacing: 0.4px; color: var(--bb-text); }
+.bc-pick .bc-empty { max-width: 30em; margin: 0 auto; }
+.bc-panel__grip { display: none; }
+@media (min-width: 1000px) {
+    /* ბოქსი ღიაა: ტექსტი მარცხნივ, ბოქსი მარჯვნივ, გადახვევისას ადგილზე რჩება */
+    /* ბოქსი ეკრანის მარჯვენა კიდეს ეკვრის და ჰედერის ქვემოდან ეკრანის ბოლომდე ჩადის */
+    .bible-body.bc-open {
+        /* --bc-w: მომხმარებლის მიერ გადათრეული სიგანე (commentary.js); არ არის — საწყისი */
+        display: grid; grid-template-columns: minmax(0, 1fr) var(--bc-w, clamp(380px, 31vw, 460px));
+        grid-template-rows: repeat(5, auto) 1fr; column-gap: 0; align-items: start; padding-top: 0;
+        /* მოკლე თავზეც ბოქსის სრულ სიმაღლეს ეტევა — თორემ ჩამოსქროლვისას გვერდი „იზრდებოდა“ */
+        min-height: calc(100vh - 86px);
+    }
+    .bible-body.bc-open > * { grid-column: 1; }
+    .bible-body.bc-open > h2 { margin-top: 26px; }
+    .bible-body.bc-open .bible-book .bible-text { padding: 0 72px; }
+    .bible-body.bc-open > .bc-panel {
+        grid-column: 2; grid-row: 1 / span 6;
+        position: sticky; top: 86px; height: calc(100vh - 86px);
+        border: 0; border-left: 1px solid var(--bb-line); border-radius: 0; box-shadow: none;
+        overflow: visible; /* სახელური კიდეზე, ნახევრად გარეთ დგას */
+    }
+    /* სიგანის სახელური ბოქსის მარცხენა კიდეზე */
+    .bible-body.bc-open .bc-resize { display: block; }
+}
+.bc-resize {
+    display: none; position: absolute; left: -6px; top: 0; bottom: 0; z-index: 6; width: 12px;
+    cursor: col-resize; touch-action: none; outline: none;
+}
+.bc-resize::before {
+    content: ""; position: absolute; left: 5px; top: 0; bottom: 0; width: 2px;
+    background: transparent; transition: background 0.15s ease;
+}
+.bc-resize::after {
+    content: ""; position: absolute; left: 2px; top: 50%; width: 8px; height: 44px; margin-top: -22px; box-sizing: border-box;
+    border: 1px solid var(--bb-ctrl-border); border-radius: 4px; background: var(--bc-panel);
+    box-shadow: 0 2px 6px var(--bb-shadow); transition: background 0.15s ease, border-color 0.15s ease;
+}
+.bc-resize:hover::before, .bc-resize.is-drag::before, .bc-resize:focus-visible::before { background: var(--gold); }
+.bc-resize:hover::after, .bc-resize.is-drag::after, .bc-resize:focus-visible::after { background: var(--gold); border-color: var(--gold); }
+/* გადათრევისას ტექსტი არ მოინიშნოს და კურსორი არ შეიცვალოს */
+body.bc-resizing, body.bc-resizing * { cursor: col-resize !important; -webkit-user-select: none !important; user-select: none !important; }
+body.bc-resizing .bc-panel { transition: none !important; }
+.bc-panel__head { display: flex; align-items: flex-start; gap: 10px; padding: 16px 12px 10px 18px; }
+.bc-panel__titles { flex: 1; min-width: 0; }
+.bc-panel__kicker {
+    margin: 0 0 3px; font-family: 'FiraGO-SemiBold', sans-serif; font-feature-settings: "case" on;
+    font-size: 0.72rem; letter-spacing: 1.6px; color: var(--bb-num);
+}
+.bc-panel__title { margin: 0; font-size: 1.22rem; line-height: 1.35; font-weight: normal; color: var(--bb-text); }
+.bc-panel__btns { display: flex; gap: 2px; margin-top: -2px; }
+.bc-iconbtn {
+    width: 34px; height: 34px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+    padding: 0; border: 0; border-radius: 10px; background: none; color: var(--bb-muted); font-size: 0.9rem; cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+.bc-iconbtn:hover:not(:disabled) { background: var(--bc-hover); color: var(--bb-text); }
+.bc-iconbtn:disabled { opacity: 0.3; cursor: default; }
+.bc-iconbtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.bc-panel__quote {
+    flex: none; margin: 0 16px 12px; padding: 11px 14px; max-height: 9.6em; overflow-y: auto;
+    border-left: 3px solid var(--gold); border-radius: 10px; background: var(--bc-quote);
+    font-family: 'Noto Sans Georgian', sans-serif; font-size: 1.04rem; line-height: 1.62;
+}
+.bc-tabs { flex: none; display: flex; flex-wrap: wrap; gap: 6px 4px; padding: 0 12px 10px; border-bottom: 1px solid var(--bb-line); }
+.bc-tab {
+    display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
+    border: 0; border-radius: 999px; background: none; color: var(--bb-muted); font-size: 0.9rem; cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+.bc-tab:hover { background: var(--bc-hover); color: var(--bb-text); }
+.bc-tab[aria-selected="true"] { background: var(--gold); color: #fff; }
+.bc-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.bc-tab__n {
+    min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px;
+    background: var(--bb-line); color: var(--bb-text); font-family: 'FiraGO-SemiBold', sans-serif; font-size: 0.7rem; line-height: 18px; text-align: center;
+}
+.bc-tab[aria-selected="true"] .bc-tab__n { background: rgba(255, 255, 255, 0.25); color: #fff; }
+.bc-panel__body {
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    padding: 14px 16px 28px; font-family: 'Noto Sans Georgian', sans-serif; font-size: 1.02rem; line-height: 1.66;
+    scrollbar-width: thin; scrollbar-color: var(--bb-line) transparent;
+}
+.bc-panel__body { position: relative; }
+/* „A+ / A-“ ბოქსსაც ადიდებს: --bible-fs = ბიბლიის ტექსტის ზომა (საწყისი 19px) */
+.bc-panel__body, .bc-panel__quote { zoom: calc(var(--bible-fs, 19) / 19); }
+
+/* მითითება ტექსტში — დაჭერადი */
+.bc-ref {
+    display: inline; padding: 0; margin: 0; border: 0; background: none; font: inherit; line-height: inherit;
+    color: var(--bb-num); text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 0.22em; cursor: pointer;
+}
+.bc-ref:hover, .bc-ref[aria-expanded="true"] { text-decoration-style: solid; }
+.bc-ref:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; border-radius: 3px; }
+/* მითითების ფანჯარა */
+.bc-pop {
+    position: absolute; left: 12px; right: 12px; z-index: 5; padding: 10px 12px 12px;
+    border: 1px solid var(--bb-line); border-radius: 14px; background: var(--bb-paper);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); font-size: 0.98rem; line-height: 1.6;
+}
+.bc-pop__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.bc-pop__head strong { font-family: 'FiraGO-SemiBold', sans-serif; font-weight: normal; color: var(--bb-num); }
+.bc-pop__close { width: 30px; height: 30px; }
+.bc-pop__text { max-height: 40vh; overflow-y: auto; }
+.bc-pop__text p { margin: 0 0 4px; }
+.bc-pop__n { margin-right: 6px; color: var(--bb-num); font-size: 0.78em; }
+.bc-pop__go {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 12px; border: 1px solid var(--gold);
+    border-radius: 999px; background: var(--bc-gold-soft); color: var(--bb-text); font-size: 0.9rem; cursor: pointer;
+}
+.bc-pop__go:hover { background: var(--bc-sel); }
+.bc-panel__body h4 { margin: 18px 0 8px; font-size: 0.98rem; font-weight: normal; color: var(--bb-text); }
+.bc-empty { margin: 8px 0 14px; color: var(--bb-muted); font-size: 0.98rem; line-height: 1.6; }
+.bc-src { margin: 14px 0 0; color: var(--bb-muted); font-size: 0.8rem; line-height: 1.5; }
+
+/* ბარათები */
+.bc-card { margin: 0 0 10px; padding: 12px 14px; border: 1px solid var(--bb-line); border-radius: 14px; background: var(--bc-card); }
+.bc-card__head { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+.bc-card__type {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-family: 'FiraGO-SemiBold', sans-serif; font-feature-settings: "case" on; font-size: 0.78rem; letter-spacing: 0.6px; color: var(--bb-text);
+}
+.bc-card__type i { color: var(--bb-num); font-size: 0.9em; }
+.bc-range {
+    margin-left: auto; padding: 1px 8px; border-radius: 999px; background: var(--bb-line); color: var(--bb-text);
+    font-family: 'FiraGO-SemiBold', sans-serif; font-size: 0.76rem; line-height: 1.6; white-space: nowrap;
+}
+.bc-card__title { margin: 0 0 3px; font-family: 'FiraGO-SemiBold', sans-serif; font-size: 1.08rem; }
+.bc-card__meta { margin: 0 0 6px; color: var(--bb-muted); font-size: 0.9rem; }
+.bc-card__body { font-size: 1.02rem; line-height: 1.66; }
+.bc-card__body p { margin: 0 0 8px; }
+.bc-card__body p:last-child { margin-bottom: 0; }
+.bc-card b { font-family: 'FiraGO-SemiBold', 'Noto Sans Georgian', sans-serif; font-weight: normal; }
+.bc-lemma { font-family: 'FiraGO-SemiBold', sans-serif; }
+.bc-lemma::after { content: " — "; font-family: 'Noto Sans Georgian', sans-serif; color: var(--bb-muted); }
+.bc-card--ww { box-shadow: inset 3px 0 0 var(--c-ww); }
+.bc-card--ww .bc-card__type i { color: var(--c-ww); }
+.bc-card--kd { box-shadow: inset 3px 0 0 var(--gold); }
+.bc-card--tia { box-shadow: inset 3px 0 0 var(--c-tia); }
+.bc-card--tia .bc-card__type i { color: var(--c-tia); }
+.bc-clamp { max-height: 12.5em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 65%, transparent); mask-image: linear-gradient(#000 65%, transparent); }
+.bc-more {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 0; border: 0; background: none;
+    color: var(--bb-num); font-size: 0.86rem; cursor: pointer;
+}
+.bc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.bc-chip {
+    padding: 3px 10px; border: 1px solid var(--bb-ctrl-border); border-radius: 999px; background: var(--bb-ctrl); color: var(--bb-text);
+    font-family: 'Noto Sans Georgian', sans-serif !important; font-feature-settings: normal; font-size: 0.86rem; line-height: 1.5; cursor: pointer;
+}
+.bc-chip:hover:not(:disabled) { border-color: var(--gold); color: var(--bb-num); }
+.bc-chip:disabled { opacity: 0.5; cursor: default; }
+.bc-fig { margin: 0 0 10px; }
+.bc-fig button { display: block; width: 100%; padding: 0; border: 1px solid var(--bb-line); border-radius: 12px; overflow: hidden; background: #fff; cursor: zoom-in; }
+.bc-fig img { display: block; width: 100%; height: auto; max-height: 280px; object-fit: contain; background: #fff; }
+.bc-fig figcaption { margin-top: 6px; color: var(--bb-muted); font-size: 0.88rem; }
+.bc-fig__text { margin-top: 4px; font-size: 0.9rem; line-height: 1.55; }
+.bc-fig__text p { margin: 0 0 6px; }
+
+/* ტელეფონი და პლანშეტი: ბოქსი ქვემოდან ამოდის */
+@media (max-width: 999px) {
+    .bc-panel {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 1250;
+        width: 100%; max-width: 680px; height: 86vh; height: 86dvh; margin: 0 auto;
+        border-bottom: 0; border-radius: 22px 22px 0 0; box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.3);
+        transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .bc-panel.is-open { transform: none; }
+    .bc-panel__grip { display: block; flex: none; width: 42px; height: 4px; margin: 9px auto 0; border-radius: 2px; background: var(--bb-ctrl-border); }
+    .bc-panel__head { padding-top: 10px; }
+    .bc-panel__body { padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+    .bc-scrim { position: fixed; inset: 0; z-index: 1240; background: rgba(0, 0, 0, 0.45); opacity: 0; transition: opacity 0.25s ease; }
+    .bc-scrim.is-open { opacity: 1; }
+}
+/* ბოქსი ღიაა ტელეფონზე: გვერდი ადგილზე რჩება, ქვედა ზოლი იმალება */
+html.bc-lock { overflow: hidden !important; }
+html.bc-lock .mobile-tabbar, html.bc-lock .back-to-top { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
+/* ბოქსი ღიაა კომპიუტერზე: „ზემოთ“ ღილაკი მის კუთხეს არ ფარავს */
+body.bc-has-panel .back-to-top { opacity: 0 !important; pointer-events: none !important; }
+
+/* სურათის ნახვა */
+.bc-lightbox { position: fixed; inset: 0; z-index: 1300; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(10, 10, 10, 0.92); }
+.bc-lightbox figure { margin: 0; max-width: 96vw; text-align: center; }
+.bc-lightbox img { max-width: 96vw; max-height: 84vh; object-fit: contain; border-radius: 6px; background: #fff; }
+.bc-lightbox figcaption { margin-top: 10px; color: #eee; font-family: 'Noto Sans Georgian', sans-serif; font-size: 0.95rem; }
+/* წარწერიანი ფიგურა: სურათი ცოტა დაბლა, ტექსტი ქვემოთ, საჭიროებისას ფანჯარა იფურცლება */
+.bc-lightbox.has-text { overflow-y: auto; align-items: flex-start; }
+.bc-lightbox.has-text figure { margin: auto 0; }
+.bc-lightbox.has-text img { max-height: 70vh; }
+.bc-lightbox .bc-fig__text { max-width: 68ch; margin: 10px auto 0; text-align: left; color: #ddd; font-size: 0.92rem; }
+.bc-lightbox__close { position: absolute; top: 14px; right: 14px; background: #222; color: #fff; }
+.bc-lightbox__close:hover:not(:disabled) { background: #333; color: #fff; }
+
+/* ===== წიგნის შესავალი და მასალები (ბოქსის ჩანართები) ===== */
+.bc-panel__title small {
+    display: block; margin-top: 2px; font-family: 'Noto Sans Georgian', sans-serif; font-feature-settings: normal;
+    font-size: 0.84rem; color: var(--bb-muted);
+}
+/* საიტზე ღილაკები და ველები მთავრულითაა — აქ შიგნით ტექსტი/სახელებია, ჩვეულებრივი ასოებით */
+.bc-outline button, .bc-tile, .bc-search__hint button, .bc-search input {
+    font-family: 'Noto Sans Georgian', sans-serif !important; font-feature-settings: normal;
+}
+.bc-lead { margin: 0 0 12px; color: var(--bb-muted); font-size: 0.92rem; line-height: 1.55; font-style: italic; }
+.bc-panel__body > p { margin: 0 0 10px; }
+.bc-panel__body h5 { margin: 0 0 6px; font-weight: normal; }
+/* წიგნის შესავლის თემები: ოქროსფერი ზოლი მარცხნივ, მუქი და ცოტა დიდი სათაური, თემებს შორის გამყოფი */
+.bc-sec + .bc-sec { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--bb-line); }
+.bc-panel__body .bc-sec__title {
+    margin: 0 0 10px; padding-left: 11px; border-left: 3px solid var(--gold);
+    /* საიტის style.css h4-ს FiraGo-Medium-ს !important-ით ადებს */
+    font-family: 'FiraGO-SemiBold', sans-serif !important; font-size: 1.12rem; line-height: 1.35; color: var(--bb-num);
+}
+
+.bc-info { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--bb-line); border-radius: 14px; background: var(--bc-gold-soft); }
+.bc-info dt { padding-top: 2px; font-family: 'FiraGO-SemiBold', sans-serif; font-size: 0.84rem; color: var(--bb-num); }
+.bc-info dd { margin: 0; font-size: 0.96rem; }
+@media (max-width: 480px) { .bc-info { grid-template-columns: 1fr; } .bc-info dd { margin-bottom: 6px; } }
+
+.bc-outline { margin: 0; padding: 0; list-style: none; }
+.bc-outline button {
+    display: flex; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: none;
+    color: var(--bb-text); font-size: 0.96rem; line-height: 1.45; text-align: left; cursor: pointer;
+}
+.bc-outline button:hover:not(:disabled) { background: var(--bc-hover); }
+.bc-outline button:disabled { cursor: default; }
+.bc-outline .is-here button { background: var(--bc-sel); box-shadow: inset 3px 0 0 var(--gold); }
+/* მთავარი ნაწილები (თომა, 2026-12-01): ოქროსფერი, დიდი და მუქი სათაური, ნაწილებს შორის გამყოფი ხაზი */
+.bc-outline .is-part:not(:first-child) { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--bb-line); }
+.bc-outline .is-part button {
+    font-family: 'FiraGO-SemiBold', 'Noto Sans Georgian', sans-serif !important; font-size: 1.08rem; line-height: 1.4; color: var(--bb-num);
+}
+.bc-outline .is-part .ref { color: var(--bb-muted); }
+/* ფრჩხილებში ჩასმული შენიშვნა (ებრ.: „(პირველი გაფრთხილება…)“) — ნაწილი არ არის */
+.bc-outline .is-note button { padding-left: 22px; color: var(--bb-muted); font-style: italic; font-size: 0.92rem; }
+.bc-outline .lv2 button { padding-left: 22px; }
+.bc-outline .lv3 button { padding-left: 38px; color: var(--bb-muted); }
+.bc-outline .ref { margin-left: auto; white-space: nowrap; color: var(--bb-num); font-size: 0.84rem; }
+
+.bc-truth { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--bb-line); border-radius: 14px; background: var(--bc-card); }
+.bc-truth h5 { font-family: 'FiraGO-SemiBold', sans-serif; font-size: 1rem; color: var(--c-tia); }
+.bc-truth > p { margin: 0 0 10px; color: var(--bb-muted); font-size: 0.96rem; }
+.bc-action { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; padding: 8px 0; border-top: 1px dashed var(--bb-line); font-size: 0.96rem; }
+.bc-action .bc-chip { margin-top: 2px; }
+
+.bc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.bc-tile { display: flex; flex-direction: column; padding: 0; border: 1px solid var(--bb-line); border-radius: 12px; overflow: hidden; background: var(--bc-card); color: var(--bb-text); text-align: left; cursor: zoom-in; transition: border-color 0.2s ease; }
+.bc-tile:hover { border-color: var(--gold); }
+.bc-tile img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #fff; }
+.bc-tile span { padding: 7px 9px 9px; font-size: 0.86rem; line-height: 1.4; }
+.bc-tile small { display: block; margin-top: 2px; color: var(--bb-muted); }
+
+.bc-harm details { border-bottom: 1px solid var(--bb-line); }
+.bc-harm summary { padding: 11px 0; cursor: pointer; font-family: 'FiraGO-SemiBold', sans-serif; font-size: 1rem; }
+.bc-harm summary small { display: block; font-family: 'Noto Sans Georgian', sans-serif; font-size: 0.84rem; color: var(--bb-muted); }
+.bc-ev { display: grid; grid-template-columns: 2em 1fr; gap: 2px 8px; padding: 8px 0; border-top: 1px dashed var(--bb-line); }
+.bc-ev__n { color: var(--bb-num); font-family: 'FiraGO-SemiBold', sans-serif; font-size: 0.86rem; }
+.bc-ev__t { font-size: 0.96rem; }
+.bc-ev__meta { grid-column: 2; color: var(--bb-muted); font-size: 0.84rem; }
+.bc-ev .bc-chips { grid-column: 2; margin-top: 4px; }
+
+.bc-search { position: sticky; top: -14px; z-index: 1; margin: -14px -16px 0; padding: 14px 16px 10px; background: var(--bc-panel); }
+.bc-search label { position: relative; display: block; }
+.bc-search i { position: absolute; left: 14px; top: 50%; margin-top: -0.5em; color: var(--bb-num); }
+.bc-search input {
+    width: 100%; box-sizing: border-box; padding: 11px 14px 11px 40px;
+    border: 1px solid var(--bb-ctrl-border); border-radius: 12px; background: var(--bb-ctrl); color: var(--bb-text); font-size: 1rem;
+}
+.bc-search__hint { margin: 6px 0 0; color: var(--bb-muted); font-size: 0.86rem; }
+.bc-search__hint button { padding: 0; border: 0; background: none; color: var(--bb-num); font-size: inherit; text-decoration: underline; cursor: pointer; }
+.bc-sym { padding: 12px 0; border-bottom: 1px solid var(--bb-line); }
+.bc-sym h5 { font-family: 'FiraGO-SemiBold', sans-serif; font-size: 1.02rem; }
+.bc-sym__item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 3px 0; font-size: 0.94rem; }
+.bc-sym__item .bc-chip { margin: 0; }
+.bc-sym__other { margin: 6px 0 0; color: var(--bb-muted); font-size: 0.82rem; }
+.bc-ev .bc-chips, .bc-action .bc-chips { margin-top: 4px; }
+
+/* სიტყვის კონა „ამ თავში“: სიტყვა ზემოთ, მისამართი (წიგნი თავი:მუხლი) ქვემოთ */
+.bc-chip--word {
+    display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px;
+    padding: 7px 12px; border-radius: 12px; text-align: left; line-height: 1.35;
+}
+.bc-chip--word b { font-family: 'FiraGO-SemiBold', 'Noto Sans Georgian', sans-serif; font-weight: normal; font-size: 0.92rem; color: var(--bb-text); }
+.bc-chip--word span { color: var(--bb-muted); font-size: 0.8rem; }
+.bc-chip--word:hover b { color: var(--bb-num); }
+
+/* ===== პირველად შემოსულისთვის: „ბიბლია განმარტებებით“ ბარათი ===== */
+.bc-intro[hidden] { display: none !important; }
+.bc-intro {
+    display: flex; gap: 14px; align-items: flex-start;
+    margin: 0 0 22px; padding: 16px 18px;
+    border: 1px solid var(--gold); border-radius: 16px;
+    background: var(--bc-gold-soft); color: var(--bb-text);
+    box-shadow: 0 8px 24px var(--bb-shadow);
+    animation: bc-intro-in 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes bc-intro-in { from { opacity: 0; transform: translateY(8px); } }
+.bc-intro__icon {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px;
+    border-radius: 50%; background: var(--gold); color: #fff; font-size: 1.05rem;
+}
+.bc-intro__body { min-width: 0; }
+.bc-intro__kicker { margin: 0 0 2px; font-family: 'FiraGO-SemiBold', sans-serif; font-feature-settings: "case" on; font-size: 0.7rem; letter-spacing: 1.6px; color: var(--bb-num); }
+.bc-intro__title { margin: 0 0 6px; font-size: 1.12rem; font-weight: normal; line-height: 1.35; color: var(--bb-text); }
+.bc-intro__text { margin: 0 0 12px; font-family: 'Noto Sans Georgian', sans-serif; font-size: 0.98rem; line-height: 1.6; }
+.bc-intro__dot { display: inline-block; width: 8px; height: 8px; margin: 0 2px; vertical-align: 0.12em; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px var(--bc-gold-soft); }
+.bc-intro__acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.bc-intro__go, .bc-intro__ok {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px;
+    border-radius: 10px; font-size: 0.88rem; cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.bc-intro__go { border: 1px solid var(--gold); background: var(--gold); color: #fff; }
+.bc-intro__go:hover { background: #967f3d; border-color: #967f3d; }
+.bc-intro__go i { font-size: 0.75em; }
+.bc-intro__ok { border: 1px solid var(--bb-ctrl-border); background: var(--bb-ctrl); color: var(--bb-text); }
+.bc-intro__ok:hover { border-color: var(--gold); }
+.bc-intro__go:focus-visible, .bc-intro__ok:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* ტექსტის სვეტთან გასწორება */
+@media (min-width: 1000px) {
+    .bc-intro { margin-left: max(72px, 9vw); margin-right: max(72px, 9vw); }
+    .bible-body.bc-open > .bc-intro { margin-left: 72px; margin-right: 72px; }
+}
+@media (max-width: 600px) {
+    .bc-intro { padding: 14px; gap: 12px; }
+    .bc-intro__icon { width: 36px; height: 36px; font-size: 0.95rem; }
+    .bc-intro__acts > * { flex: 1 1 0; justify-content: center; }
+}

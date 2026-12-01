@@ -15,8 +15,14 @@
   const API = 'https://holybible.ge/service.php';
   const POS_KEY = 'efck-bible-pos';
   const FONT_KEY = 'efck-bible-font';
+  // ტელეფონსა და პლანშეტზე ასოები დიდია (ნაგულისხმევად 22px) — ზომა ცალკე ინახება,
+  // რომ კომპიუტერზე არჩეული ზომა ტელეფონზე არ გადმოვიდეს და პირიქით.
+  const FONT_KEY_M = 'efck-bible-font-m';
   const THEME_KEY = 'efck-bible-theme';
-  const BOOK_MQ = window.matchMedia('(min-width: 1000px)');
+  // 1000px-დან — კომპიუტერის სახე (ზედა ზოლი, განმარტების ბოქსი მარჯვნივ);
+  // ნაკლებზე — ტელეფონისა და პლანშეტის მუქი ზოლი, ამრჩევი და გასმა.
+  const WIDE_MQ = window.matchMedia('(min-width: 1000px)');
+  const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
   const BOOK_OFFSET = 3;
   const FETCH_TIMEOUT = 10000;
   const SITE = 'https://holybible.ge';
@@ -27,10 +33,11 @@
   // მცხეთური, 1985-ის ახალი აღთქმა და ადიშის ოთხთავი მოხსნილია; ძველ
   // ბმულში (#v=patr …) ან შენახულ არჩევანში ისინი 2015-ზე გადადის.
   // „ახალი ქვეყნიერების თარგმანი" (იეჰოვას მოწმეების გამოცემა) განზრახ არ არის.
+  // code — მოკლე წარწერა ტელეფონის ზედა ზოლში
   const VERSIONS = [
-    { id: '2015', name: 'ახალი გადამუშავებული გამოცემა 2015', short: 'გადამუშავებული 2015' },
-    { id: 'sbs2013', name: 'სბს–2013', short: 'ბიბლიური საზოგადოება 2013' },
-    { id: 'sbs2001', name: 'სბს–სტოკჰოლმი 2001', short: 'სტოკჰოლმი 2001' }
+    { id: '2015', code: '2015', name: 'ახალი გადამუშავებული გამოცემა 2015', short: 'გადამუშავებული 2015' },
+    { id: 'sbs2013', code: '2013', name: 'სბს–2013', short: 'ბიბლიური საზოგადოება 2013' },
+    { id: 'sbs2001', code: '2001', name: 'სბს–სტოკჰოლმი 2001', short: 'სტოკჰოლმი 2001' }
   ];
 
   const root = document.getElementById('bibleReader');
@@ -51,13 +58,30 @@
     fontDown: root.querySelector('#bibleFontDown'),
     fontUp: root.querySelector('#bibleFontUp'),
     bookView: root.querySelector('#bibleBookView'),
-    pageInfo: root.querySelector('#biblePageInfo'),
     section: document.getElementById('bibleSection'),
-    themes: Array.prototype.slice.call(root.querySelectorAll('.bible-theme'))
+    themes: Array.prototype.slice.call(root.querySelectorAll('.bible-theme')),
+    fontSteps: Array.prototype.slice.call(root.querySelectorAll('[data-font-step]')),
+    fontSize: root.querySelector('#bibleFontSize'),
+    // ტელეფონის ზედა ზოლი და ამრჩევი
+    mbar: root.querySelector('#bibleMbar'),
+    mVersion: root.querySelector('#bibleMVersion'),
+    mRef: root.querySelector('#bibleMRef'),
+    mBook: root.querySelector('#bibleMBook'),
+    mCv: root.querySelector('#bibleMCv'),
+    mMore: root.querySelector('#bibleMMore'),
+    versionPop: root.querySelector('#bibleVersionPop'),
+    settingsPop: root.querySelector('#bibleSettingsPop'),
+    picker: document.getElementById('biblePicker'),
+    pickerBody: document.getElementById('biblePickerBody'),
+    pickerBack: document.getElementById('biblePickerBack'),
+    pickerGo: document.getElementById('biblePickerGo'),
+    pickerColon: document.getElementById('biblePickerColon'),
+    pickerCrumbs: Array.prototype.slice.call(document.querySelectorAll('#biblePicker .bible-picker__crumb')),
+    pickerDots: Array.prototype.slice.call(document.querySelectorAll('#biblePicker .bible-picker__dot'))
   };
 
   const memo = new Map();
-  const state = { version: VERSIONS[0], books: [], book: 1, chapter: 1, chapters: 1, verse: null, spread: 0, spreads: 1 };
+  const state = { version: VERSIONS[0], books: [], book: 1, chapter: 1, chapters: 1, verse: null };
   let loadSeq = 0;
 
   // ფსალმუნები: holybible.ge სამივე თარგმანში ბერძნულ (სეპტუაგინტის) ნუმერაციას
@@ -84,18 +108,42 @@
     return [[146, 1, END, 0], [147, 1, END, 11]]; // 147
   }
 
+  // ბეჭდური ნუმერაცია სხვა წიგნებშიც: holybible ზოგან თავებს ებრაული წესით ჰყოფს
+  // (რიცხვნი 12–13, 1 ნეშტთა 5–6, ქებათა ქება 6–7, 1–2 სამუელი 21–31 და 1) და გამოსვლა
+  // 40:38 ლევიანების „40-ე თავში“ უდევს (ამიტომ ითვლიდა ლევიანებს 40 თავს). ეკლესიის
+  // ბეჭდური ბიბლია, განმარტებები და ქადაგებების მითითებები ჩვეულებრივ დაყოფას მისდევს.
+  // NUMBERING[თარგმანი].remap: „წიგნი.თავი“ → ნაწილები [holybible-ის წიგნი, თავი,
+  // პირველი მუხლი, ბოლო მუხლი, ნომრის წანაცვლება]. აეწყო 2026-11-30-ს სამივე თარგმანის
+  // ყველა თავის ჩამოტვირთვით და განმარტებებთან შედარებით (holybible-ის ყოველი მუხლი
+  // ზუსტად ერთხელ ჩანს). ხელსაწყოები: scratch/bible-mockup-3/tools (gen-map.js).
+  const NUMBERING = {"2015":{"remap":{"4.12":[[4,12,1,15,0],[4,13,1,1,15]],"4.13":[[4,13,2,34,-1]],"13.5":[[13,5,1,26,0]],"13.6":[[13,5,27,41,-26],[13,6,1,66,15]],"22.6":[[22,6,1,12,0],[22,7,1,1,12]],"22.7":[[22,7,2,14,-1]],"9.21":[[9,21,1,15,0]],"9.22":[[9,21,16,16,-15],[9,22,1,22,1]],"9.23":[[9,22,23,23,-22],[9,23,1,28,1]],"9.24":[[9,24,1,22,0]],"9.25":[[9,24,23,23,-22],[9,25,1,43,1]],"9.26":[[9,25,44,44,-43],[9,26,1,24,1]],"9.27":[[9,26,25,25,-24],[9,27,1,11,1]],"9.28":[[9,27,12,12,-11],[9,28,1,24,1]],"9.29":[[9,28,25,25,-24],[9,29,1,10,1]],"9.30":[[9,29,11,11,-10],[9,30,1,30,1]],"9.31":[[9,30,31,31,-30],[9,31,1,12,1]],"10.1":[[9,31,13,13,-12],[10,1,1,26,1]],"2.40":[[2,40,1,37,0],[3,40,38,38,0]]},"chapters":{"3":27}},"sbs2013":{"remap":{"4.12":[[4,12,1,15,0],[4,13,1,1,15]],"4.13":[[4,13,2,34,-1]],"13.5":[[13,5,1,26,0]],"13.6":[[13,5,27,41,-26],[13,6,1,66,15]],"22.6":[[22,6,1,12,0],[22,7,1,1,12]],"22.7":[[22,7,2,14,-1]],"9.21":[[9,21,1,15,0]],"9.22":[[9,21,16,16,-15],[9,22,1,22,1]],"9.23":[[9,22,23,23,-22],[9,23,1,28,1]],"9.24":[[9,24,1,22,0]],"9.25":[[9,24,23,23,-22],[9,25,1,43,1]],"9.26":[[9,25,44,44,-43],[9,26,1,24,1]],"9.27":[[9,26,25,25,-24],[9,27,1,11,1]],"9.28":[[9,27,12,12,-11],[9,28,1,24,1]],"9.29":[[9,28,25,25,-24],[9,29,1,10,1]],"9.30":[[9,29,11,11,-10],[9,30,1,30,1]],"9.31":[[9,30,31,31,-30],[9,31,1,12,1]],"10.1":[[9,31,13,13,-12],[10,1,1,26,1]],"2.40":[[2,40,1,37,0],[3,40,38,38,0]]},"chapters":{"3":27}},"sbs2001":{"remap":{"4.12":[[4,12,1,15,0],[4,13,1,1,15]],"4.13":[[4,13,2,34,-1]],"13.5":[[13,5,1,26,0]],"13.6":[[13,5,27,41,-26],[13,6,1,66,15]],"22.6":[[22,6,1,12,0],[22,7,1,1,12]],"22.7":[[22,7,2,14,-1]],"9.21":[[9,21,1,15,0]],"9.22":[[9,21,16,16,-15],[9,22,1,22,1]],"9.23":[[9,22,23,23,-22],[9,23,1,28,1]],"9.24":[[9,24,1,22,0]],"9.25":[[9,24,23,23,-22],[9,25,1,43,1]],"9.26":[[9,25,44,44,-43],[9,26,1,24,1]],"9.27":[[9,26,25,25,-24],[9,27,1,11,1]],"9.28":[[9,27,12,12,-11],[9,28,1,24,1]],"9.29":[[9,28,25,25,-24],[9,29,1,10,1]],"9.30":[[9,29,11,11,-10],[9,30,1,30,1]],"9.31":[[9,30,31,31,-30],[9,31,1,12,1]],"10.1":[[9,31,13,13,-12],[10,1,1,26,1]],"2.40":[[2,40,1,37,0],[3,40,38,38,0]]},"chapters":{"3":27}}};
+  // თავების რაოდენობა ბეჭდური ბიბლიით (holybible ლევიანებს 40-ს ამბობს — 27-ია)
+  const PRINTED_CHAPTERS = [50, 40, 27, 36, 34, 24, 21, 4, 31, 24, 22, 25, 29, 36, 10, 13, 10, 42, 150, 31, 12, 8, 66, 52, 5, 48, 12, 14, 3, 9, 1, 4, 7, 3, 3, 3, 2, 14, 4, 28, 16, 24, 21, 28, 5, 5, 3, 5, 1, 1, 1, 16, 16, 13, 6, 6, 4, 4, 5, 3, 6, 4, 3, 1, 13, 22];
+
+  function chapterParts(version, book, chapter) {
+    const n = NUMBERING[version.id];
+    const m = n && n.remap[book + '.' + chapter];
+    if (m) return m;
+    if (book === PSALMS) return psalmParts(chapter).map(function (p) { return [PSALMS].concat(p); });
+    return [[book, chapter, 1, 999, 0]];
+  }
+
   async function fetchChapter(version, book, chapter) {
-    if (book !== PSALMS) return fetchRaw(version, book, chapter);
-    const parts = psalmParts(chapter);
-    const raws = await Promise.all(parts.map(function (p) { return fetchRaw(version, book, p[0]); }));
+    const parts = chapterParts(version, book, chapter);
+    const raws = await Promise.all(parts.map(function (p) { return fetchRaw(version, p[0], p[1]); }));
     const verses = [];
     parts.forEach(function (p, i) {
       raws[i].verses.forEach(function (v) {
-        if (v.n >= p[1] && v.n <= p[2]) verses.push({ n: v.n + p[3], text: v.text });
+        if (v.n >= p[2] && v.n <= p[3]) verses.push({ n: v.n + p[4], text: v.text });
       });
     });
-    return { books: raws[0].books, chapters: raws[0].chapters, verses: verses };
+    return { books: raws[0].books, chapters: PRINTED_CHAPTERS[book - 1] || raws[0].chapters, verses: verses };
   }
+
+  // წიგნების სახელები ბეჭდური ბიბლიით (თომა, 2026-12-01): holybible სამივე თარგმანში
+  // „1–4 მეფეთა“-ს წერს, ბეჭდური ბიბლია და განმარტებები — „1–2 სამუელი, 1–2 მეფეთა“
+  // („1 მეფ.“ = holybible-ის „3 მეფეთა“). სხვა სახელები მხოლოდ სტილით განსხვავდება.
+  const PRINTED_NAMES = { 9: '1 სამუელი', 10: '2 სამუელი', 11: '1 მეფეთა', 12: '2 მეფეთა' };
 
   async function fetchRaw(version, book, chapter) {
     const key = version.id + '/' + book + '/' + chapter;
@@ -115,7 +163,7 @@
       if (timer) clearTimeout(timer);
     }
     const result = {
-      books: (data.bibleNames || []).slice(BOOK_OFFSET),
+      books: (data.bibleNames || []).slice(BOOK_OFFSET).map(function (n, i) { return PRINTED_NAMES[i + 1] || n; }),
       chapters: Number(data.tavi && data.tavi[0] && data.tavi[0].cc) || 1,
       verses: (data.bibleData || []).map(function (v) {
         return { n: Number(v.muxli), text: String(v.bv || '').trim() };
@@ -152,8 +200,8 @@
   // იგივე თავი holybible.ge-ს საკუთარ გვერდზე — თუ ჩვენთან ვერ ჩაიტვირთა.
   function siteUrl() {
     return SITE + '/geo/bible/' + encodeURIComponent(state.version.name.replace(/ /g, '-'))
-      + '/' + (state.book + BOOK_OFFSET) + '/'
-      + (state.book === PSALMS ? psalmParts(state.chapter)[0][0] : state.chapter) + '/0/0/1';
+      + '/' + (chapterParts(state.version, state.book, state.chapter)[0][0] + BOOK_OFFSET) + '/'
+      + chapterParts(state.version, state.book, state.chapter)[0][1] + '/0/0/1';
   }
 
   function fill(select, items, value) {
@@ -225,7 +273,16 @@
   function renderVerses(verses) {
     els.text.innerHTML = '';
     verses.forEach(function (v) {
-      if (!v.text) return;
+      // holybible-ზე ცარიელი მუხლი = წინასთან გაერთიანებული (2013: ეზეკ. 24:26 ორივე მუხლის
+      // ტექსტს შეიცავს, 27 ცარიელია) — წინა მუხლის ნომერი „26–27“ ხდება, data-ve ბოლოს ინახავს
+      if (!v.text) {
+        const prev = els.text.lastElementChild;
+        if (prev && prev.classList.contains('bible-verse') && Number(prev.dataset.ve || prev.id.slice(1)) === v.n - 1) {
+          prev.dataset.ve = v.n;
+          prev.querySelector('.bible-verse__num').textContent = prev.id.slice(1) + '–' + v.n;
+        }
+        return;
+      }
       const p = document.createElement('p');
       p.className = 'bible-verse';
       p.id = 'v' + v.n;
@@ -233,9 +290,14 @@
       num.className = 'bible-verse__num';
       num.textContent = v.n;
       p.appendChild(num);
-      p.appendChild(document.createTextNode(v.text));
+      const t = document.createElement('span');
+      t.className = 'bible-verse__text';
+      t.textContent = v.text;
+      p.appendChild(t);
       els.text.appendChild(p);
     });
+    // ახალი თავი დაიხატა — განმარტებების ფენას (bible-commentary.js) ვატყობინებთ
+    root.dispatchEvent(new CustomEvent('bible:rendered', { detail: { book: state.book, chapter: state.chapter } }));
   }
 
   function fillVerses(verses) {
@@ -247,8 +309,7 @@
     els.verse.disabled = items.length < 2;
   }
 
-  // არჩეული მუხლი ოქროსფრად გამოიყოფა; წიგნის რეჟიმში მისი გვერდი
-  // იშლება, ტელეფონზე ეკრანი მასზე მიდის — აქ ეს განზრახ არის.
+  // არჩეული მუხლი ოქროსფრად გამოიყოფა და ეკრანი მასზე მიდის.
   // გამოყოფა რამდენიმე წამში ჩუმდება: რჩება მხოლოდ ოქროსფერი ნიშანი
   // ნომერთან, რომ კითხვისას თვალი აღარ ეჭიდებოდეს.
   const HIGHLIGHT_MS = 5000;
@@ -270,74 +331,37 @@
       el.classList.remove('is-highlight');
       el.classList.add('is-marked');
     }, HIGHLIGHT_MS);
-    if (isBook()) {
-      const colW = parseFloat(els.text.style.getPropertyValue('--bb-col-w')) || 0;
-      const x = el.getBoundingClientRect().left - els.text.getBoundingClientRect().left - PAGE_PAD;
-      const col = Math.max(0, Math.round(x / (colW + COL_GAP)));
-      goSpread(Math.floor(col / 2));
-    } else if (scroll) {
+    if (!scroll) return;
+    if (isWide()) {
       el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
     }
+    // ტელეფონზე მუხლი ზედა ზოლის ქვეშ დგება — ზოლშიც ზუსტად ის ჩანს.
+    // პლანშეტზე ზემოთ ასვლისას საიტის ჰედერიც ბრუნდება და ადგილს იკავებს.
+    let target = el.getBoundingClientRect().top + window.scrollY
+      - (els.mbar ? els.mbar.offsetHeight : 0) - 12;
+    if (target < window.scrollY && window.innerWidth >= 768) target -= TABLET_HEADER;
+    window.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+  }
+
+  // ტელეფონზე ზედა ზოლი ეკრანის თავშია (საიტის ჰედერი იქ არ ჩანს),
+  // პლანშეტზე — ჰედერის ქვეშ, რომელიც ზემოთ ასვლისას ბრუნდება.
+  function readerOffset() {
+    if (isWide()) return 90;
+    return window.innerWidth >= 768 ? TABLET_HEADER : 0;
   }
 
   function scrollToReader() {
-    const top = root.getBoundingClientRect().top + window.scrollY - 90;
+    const top = root.getBoundingClientRect().top + window.scrollY - readerOffset();
     if (window.scrollY > top) window.scrollTo({ top: top, behavior: 'smooth' });
   }
 
-  /* ===== წიგნის რეჟიმი =====
-     ფართო ეკრანზე ტექსტი ფიქსირებული სიმაღლის სვეტებში იშლება; ორი სვეტი
-     ერთი გაშლილი წიგნია. ერთადერთი, რაც იცვლება, translateX-ია — ბრაუზერი
-     ამას კომპოზიტორზე ხატავს, ტექსტს ხელახლა არ აწყობს. */
-  const COL_GAP = 120;
-  const PAGE_PAD = 64;
+  /* ბიბლია ყველა ეკრანზე ერთ სვეტადაა (2026-12-01-მდე კომპიუტერზე ორგვერდიანი
+     „გაშლილი წიგნი“ იყო ფურცვლით — განმარტების ბოქსისთვის ერთი სვეტი აირჩია თომამ). */
+  const TABLET_HEADER = 86; // საიტის ჰედერი ჩამოსქროლვისას (768–999px)
 
-  function isBook() {
-    return BOOK_MQ.matches;
-  }
-
-  function layoutBook() {
-    if (!isBook()) {
-      els.bookView.style.removeProperty('--bb-page-h');
-      els.text.style.removeProperty('--bb-col-w');
-      els.text.style.removeProperty('--bb-col-gap');
-      els.text.style.transform = '';
-      state.spread = 0;
-      state.spreads = 1;
-      updateNav();
-      return;
-    }
-    const width = els.bookView.clientWidth;
-    const colW = Math.floor((width - PAGE_PAD * 2 - COL_GAP) / 2);
-    const pageH = Math.max(460, Math.min(window.innerHeight - 300, 860));
-    els.bookView.style.setProperty('--bb-page-h', pageH + 'px');
-    els.text.style.setProperty('--bb-col-w', colW + 'px');
-    els.text.style.setProperty('--bb-col-gap', COL_GAP + 'px');
-
-    // რამდენი სვეტი გამოვიდა: ბოლო მუხლის მარჯვენა კიდე გვეუბნება.
-    els.text.style.transition = 'none';
-    els.text.style.transform = 'none';
-    const last = els.text.lastElementChild;
-    let cols = 1;
-    if (last) {
-      const right = last.getBoundingClientRect().right - els.text.getBoundingClientRect().left - PAGE_PAD;
-      cols = Math.max(1, Math.round((right + COL_GAP) / (colW + COL_GAP)));
-    }
-    state.spreads = Math.max(1, Math.ceil(cols / 2));
-    goSpread(state.spread, true);
-  }
-
-  function goSpread(n, instant) {
-    state.spread = Math.max(0, Math.min(n, state.spreads - 1));
-    const colW = parseFloat(els.text.style.getPropertyValue('--bb-col-w')) || 0;
-    const x = -state.spread * (colW + COL_GAP) * 2;
-    if (instant) els.text.style.transition = 'none';
-    els.text.style.transform = 'translateX(' + x + 'px)';
-    if (instant) {
-      void els.text.offsetWidth; // ერთი კადრი უანიმაციოდ
-      els.text.style.transition = '';
-    }
-    updateNav();
+  function isWide() {
+    return WIDE_MQ.matches;
   }
 
   function updateNav() {
@@ -345,33 +369,15 @@
     const lastChapter = state.book === 66 && state.chapter === state.chapters;
     els.prev.disabled = firstChapter;
     els.next.disabled = lastChapter;
-
-    const prevLabel = els.prevBottom.querySelector('span');
-    const nextLabel = els.nextBottom.querySelector('span');
-    if (isBook()) {
-      const onFirst = state.spread === 0;
-      const onLast = state.spread === state.spreads - 1;
-      els.prevBottom.disabled = firstChapter && onFirst;
-      els.nextBottom.disabled = lastChapter && onLast;
-      prevLabel.textContent = onFirst ? 'წინა თავი' : 'წინა გვერდი';
-      nextLabel.textContent = onLast ? 'შემდეგი თავი' : 'შემდეგი გვერდი';
-      const from = state.spread * 2 + 1;
-      els.pageInfo.textContent = state.spreads > 1
-        ? 'გვ. ' + from + '–' + (from + 1) + ' / ' + (state.spreads * 2)
-        : '';
-    } else {
-      els.prevBottom.disabled = firstChapter;
-      els.nextBottom.disabled = lastChapter;
-      prevLabel.textContent = 'წინა თავი';
-      nextLabel.textContent = 'შემდეგი თავი';
-      els.pageInfo.textContent = '';
-    }
-    // წიგნის რეჟიმში ღილაკები მხოლოდ ისრებია — წარწერა tooltip-ად და
+    els.prevBottom.disabled = firstChapter;
+    els.nextBottom.disabled = lastChapter;
+    // კომპიუტერზე ღილაკები მხოლოდ ისრებია — წარწერა tooltip-ად და
     // ეკრანის წამკითხველისთვის რჩება.
-    els.prevBottom.title = prevLabel.textContent;
-    els.nextBottom.title = nextLabel.textContent;
-    els.prevBottom.setAttribute('aria-label', prevLabel.textContent);
-    els.nextBottom.setAttribute('aria-label', nextLabel.textContent);
+    [els.prevBottom, els.nextBottom].forEach(function (b) {
+      const label = b.querySelector('span').textContent;
+      b.title = label;
+      b.setAttribute('aria-label', label);
+    });
   }
 
   async function load(opts) {
@@ -395,6 +401,7 @@
       root.classList.remove('is-loading');
       els.text.innerHTML = '';
       syncDropdowns();
+      syncBar();
       setStatus(navigator.onLine === false
         ? 'ინტერნეტი არ არის — ამ თავის წაკითხვა ვერ მოხერხდა.'
         : 'ტექსტი ამჟამად ვერ ჩაიტვირთა. სცადე თავიდან ან წაიკითხე ეს თავი holybible.ge-ზე.', true, [
@@ -429,15 +436,23 @@
     if (!hasText) {
       setStatus('ამ თარგმანში ეს წიგნი არ არის — აირჩიე სხვა თარგმანი.', false);
     }
-    state.spread = 0;
-    layoutBook();
-    if (opts.toEnd) goSpread(state.spreads - 1, true);
+    updateNav();
     fillVerses(data.verses);
-    if (state.verse) highlightVerse(state.verse, !isBook());
+    if (state.verse) highlightVerse(state.verse, true);
     savePosition();
     syncDropdowns();
+    barVerse = state.verse || null;
+    syncBar();
     root.classList.remove('is-loading');
     if (opts.scroll) scrollToReader();
+    // გასმით გადასვლისას ახალი თავი იმ მხრიდან შემოდის, საითაც თითი წავიდა
+    if (opts.slide && els.text.animate && !REDUCED_MOTION.matches) {
+      els.text.animate([
+        { opacity: 0, transform: 'translateX(' + (opts.slide * 28) + 'px)' },
+        { opacity: 1, transform: 'none' }
+      ], { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+    }
+    scheduleTrack();
   }
 
   function stepChapter(delta, opts) {
@@ -454,32 +469,27 @@
     load(opts);
   }
 
-  // ქვედა ღილაკები და ისრები: წიგნის რეჟიმში ჯერ გვერდი იფურცლება,
-  // თავი მხოლოდ ბოლო/პირველ გვერდზე იცვლება.
-  function stepPage(delta) {
-    if (!isBook()) return stepChapter(delta, { scroll: true });
-    const target = state.spread + delta;
-    if (target >= 0 && target < state.spreads) return goSpread(target);
-    stepChapter(delta, { toEnd: delta < 0 });
+  function defaultFont() {
+    return isWide() ? 19 : 22;
+  }
+
+  function savedFont() {
+    let n = 0;
+    try { n = Number(localStorage.getItem(isWide() ? FONT_KEY : FONT_KEY_M)); } catch (e) { /* ignore */ }
+    return n || defaultFont();
   }
 
   function applyFont(size) {
-    size = Math.min(Math.max(size, 15), 26);
+    const min = isWide() ? 15 : 16;
+    const max = isWide() ? 26 : 30;
+    size = Math.min(Math.max(size, min), max);
     els.text.style.fontSize = size + 'px';
-    try { localStorage.setItem(FONT_KEY, String(size)); } catch (e) { /* ignore */ }
-    layoutBook();
-    if (state.verse) goToVerse(state.verse);
+    // „A+ / A−“ განმარტების ბოქსსაც ადიდებს (bible-commentary.css: zoom = --bible-fs / 19).
+    // ფარდობითია: ტელეფონის საწყისი 22px და კომპიუტერის 19px ბოქსში ერთნაირად 19-ია.
+    document.documentElement.style.setProperty('--bible-fs', String(Math.round(size * 1900 / defaultFont()) / 100));
+    if (els.fontSize) els.fontSize.textContent = String(size);
+    try { localStorage.setItem(isWide() ? FONT_KEY : FONT_KEY_M, String(size)); } catch (e) { /* ignore */ }
     return size;
-  }
-
-  // მუხლის გვერდზე გადასვლა გამოყოფის გარეშე (მაგ. შრიფტის ან ფანჯრის ცვლილების შემდეგ)
-  function goToVerse(n) {
-    const el = els.text.querySelector('#v' + n);
-    if (!el || !isBook()) return;
-    const colW = parseFloat(els.text.style.getPropertyValue('--bb-col-w')) || 0;
-    const x = el.getBoundingClientRect().left - els.text.getBoundingClientRect().left - PAGE_PAD;
-    const col = Math.max(0, Math.round(x / (colW + COL_GAP)));
-    goSpread(Math.floor(col / 2), true);
   }
 
   function applyTheme(name) {
@@ -590,11 +600,22 @@
       if (refocus) btn.focus({ preventScroll: true });
     }
 
+    // წიგნი კომპიუტერზეც ტელეფონის ამრჩევს ხსნის (თომა, 2026-12-01) — სრული სახელებით
+    function openOwn() {
+      if (opts.picker && isWide() && els.picker) {
+        if (openDropdown) openDropdown.close();
+        openPicker(btn);
+        return true;
+      }
+      return false;
+    }
+
     btn.addEventListener('click', function () {
+      if (openOwn()) return;
       if (panel.hidden) open(); else close();
     });
     btn.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!openOwn()) open(); }
     });
     panel.addEventListener('keydown', function (e) {
       const list = options();
@@ -643,14 +664,18 @@
 
   // „მათეს სახარება თავი 2" — უბრალო „მათეს სახარება 2" ისე იკითხება,
   // თითქოს მეორე მათეს სახარებაა. ფსალმუნები თავებად არ იყოფა.
+  function titleFor(book, chapter) {
+    if (book === PSALMS) return 'ფსალმუნი ' + chapter;
+    return (state.books[book - 1] || '') + ' თავი ' + chapter;
+  }
+
   function chapterTitle() {
-    const name = state.books[state.book - 1] || '';
-    if (state.book === 19) return 'ფსალმუნი ' + state.chapter;
-    return name + ' თავი ' + state.chapter;
+    return titleFor(state.book, state.chapter);
   }
 
   function verseRef(n) {
-    return (state.books[state.book - 1] || '') + ' ' + state.chapter + ':' + n;
+    const merged = els.text.querySelector('#v' + n);
+    return (state.books[state.book - 1] || '') + ' ' + state.chapter + ':' + n + (merged && merged.dataset.ve ? '–' + merged.dataset.ve : '');
   }
 
   function verseText(n) {
@@ -786,6 +811,483 @@
     });
   }
 
+  /* ===== ტელეფონი და პლანშეტი (999px-მდე) =====
+     ერთი მუქი ზოლი ზემოთ: თარგმანი · „წიგნი თავი:მუხლი" · პარამეტრები.
+     სქროლისას ზოლში მუხლის ნომერი იცვლება — ყოველთვის ჩანს, სად კითხულობ.
+     „წიგნი თავი:მუხლი"-ზე დაჭერა მთელი ეკრანის ამრჩევს ხსნის. */
+  let barVerse = null;
+  let trackRaf = 0;
+  let openPop = null;
+
+  // ზოლი ვიწროა — გრძელი სახელები მოკლდება, როგორც ბიბლიის აპებში
+  // („მათე 5:3", „1 კორინთელთა 13:4"). სრული სახელი სათაურსა და ამრჩევში რჩება.
+  const BAR_NAMES = {
+    19: 'ფსალმუნი', 20: 'იგავნი', 22: 'ქებათა-ქება', 25: 'გოდება',
+    40: 'მათე', 41: 'მარკოზი', 42: 'ლუკა', 43: 'იოანე', 44: 'საქმეები',
+    45: 'იაკობი', 46: '1 პეტრე', 47: '2 პეტრე'
+  };
+
+  function barName(book) {
+    return BAR_NAMES[book] || (state.books[book - 1] || '').replace(/\s+მიმართ$/, '');
+  }
+
+  function syncBar() {
+    if (!els.mbar) return;
+    els.mVersion.textContent = state.version.code;
+    els.mVersion.setAttribute('aria-label', 'თარგმანი: ' + state.version.short);
+    els.mBook.textContent = state.books.length ? barName(state.book) : 'ბიბლია';
+    els.mCv.textContent = state.books.length ? state.chapter + (barVerse ? ':' + barVerse : '') : '';
+    els.mRef.setAttribute('aria-label', 'წიგნის, თავისა და მუხლის არჩევა. ახლა: '
+      + (state.books[state.book - 1] || '') + ' ' + els.mCv.textContent);
+    Array.prototype.forEach.call(els.versionPop.children, function (b) {
+      const on = b.dataset.value === state.version.id;
+      b.classList.toggle('is-selected', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+
+  function scheduleTrack() {
+    if (trackRaf || isWide()) return;
+    trackRaf = requestAnimationFrame(function () {
+      trackRaf = 0;
+      trackVerse();
+    });
+  }
+
+  // პირველი მუხლი, რომლის ბოლოც ზოლის ქვემოთაა. მუხლები თანმიმდევრობითაა,
+  // ამიტომ ორობითი ძებნა — სქროლის ყოველ კადრზე რამდენიმე გაზომვა სულ.
+  function trackVerse() {
+    if (isWide() || !els.mbar) return;
+    // offsetTop-ს transform არ ცვლის — დამალული ზოლიც თავის ადგილას ითვლება
+    const line = els.mbar.offsetTop + els.mbar.offsetHeight + 8;
+    // ფუტერზე ზოლი აღარ გვჭირდება — მკითხველის ბოლოს ზემოთ გადის
+    els.mbar.classList.toggle('is-away', els.section.getBoundingClientRect().bottom < line + 40);
+    // მხოლოდ მუხლები — განმარტებების სათაურები (h3.bc-heading) იმავე სვეტშია
+    const list = els.text.querySelectorAll('.bible-verse');
+    if (!list.length) return;
+    let lo = 0;
+    let hi = list.length - 1;
+    let found = list.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (list[mid].getBoundingClientRect().bottom > line) { found = mid; hi = mid - 1; } else { lo = mid + 1; }
+    }
+    const n = Number(list[found].id.slice(1)) || null;
+    if (n !== barVerse) {
+      barVerse = n;
+      syncBar();
+    }
+  }
+
+  function togglePop(pop, btn) {
+    const wasOpen = openPop && openPop.pop === pop;
+    closePops();
+    if (wasOpen) return;
+    pop.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    openPop = { pop: pop, btn: btn };
+    const first = pop.querySelector('.is-selected') || pop.querySelector('button');
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  function closePops(refocus) {
+    if (!openPop) return;
+    openPop.pop.hidden = true;
+    openPop.btn.setAttribute('aria-expanded', 'false');
+    if (refocus) openPop.btn.focus({ preventScroll: true });
+    openPop = null;
+  }
+
+  /* ----- ამრჩევი: წიგნი → თავი → მუხლი -----
+     მთელ ეკრანზე, მუქ ფონზე, კიდიდან კიდემდე კვადრატული უჯრებით (თომას ნიმუში,
+     2026-12-01): წიგნები შემოკლებით 6 სვეტად, თავები 5-ად, მუხლები 4-ად. ზემოთ —
+     ‹ (წინა ნაბიჯი) · „იგ 19 : 14“ (მიმდინარე ნაბიჯი მსხვილად) + სამი წერტილი ·
+     „გადასვლა ›“ (არჩეულ ადგილზე მაშინვე). ნაბიჯებს შორის გასმითაც გადადიხარ. */
+  const STEPS = ['book', 'chapter', 'verse'];
+  // ბეჭდური ბიბლიის შემოკლებები (data/commentary/abbreviations.json), ბოლო წერტილის გარეშე
+  const BOOK_ABBR = ['დაბ', 'გამ', 'ლევ', 'რიცხ', 'რჯლ', 'ი.ნ.', 'მსაჯ', 'რუთ', '1 სამ', '2 სამ',
+    '1 მეფ', '2 მეფ', '1 ნეშ', '2 ნეშ', 'ეზრ', 'ნეემ', 'ესთ', 'იობ', 'ფს', 'იგ', 'ეკლ', 'ქებ',
+    'ეს', 'იერ', 'გოდ', 'ეზეკ', 'დან', 'ოს', 'იოელ', 'ამოს', 'აბდ', 'იონ', 'მიქ', 'ნაუმ', 'აბაკ',
+    'სოფ', 'ანგ', 'ზაქ', 'მალ', 'მათ', 'მარკ', 'ლუკ', 'იოან', 'საქ', 'იაკ', '1 პეტ', '2 პეტ',
+    '1 იოან', '2 იოან', '3 იოან', 'იუდ', 'რომ', '1 კორ', '2 კორ', 'გალ', 'ეფ', 'ფლპ', 'კოლ',
+    '1 თეს', '2 თეს', '1 ტიმ', '2 ტიმ', 'ტიტ', 'ფილიმ', 'ებრ', 'გამოც'];
+  const pick = { step: 'book', book: 1, chapter: null, verse: null, seq: 0, pushed: false, after: null, opener: null, bookOnly: false };
+
+  // კომპიუტერზე ადგილი საკმარისია — წიგნის სრული სახელი („1 კორინთელთა მიმართ")
+  function bookLabel(n) {
+    // „1 თესალონიკელთა" — ციფრი სახელს არ უნდა მოსწყდეს ცალკე სტრიქონზე
+    const full = isWide() && state.books[n - 1];
+    return (full && full.replace(/^(\d)\s+/, '$1 ')) || BOOK_ABBR[n - 1] || '';
+  }
+
+  function pickerOpen() {
+    return !!els.picker && !els.picker.hidden;
+  }
+
+  // opener — ღილაკი, რომელმაც გახსნა (ტელეფონზე ზოლის „წიგნი თავი:მუხლი",
+  // კომპიუტერზე წიგნის ველი); დახურვისას ფოკუსი მას უბრუნდება
+  function openPicker(opener) {
+    if (!els.picker || pickerOpen()) return;
+    closePops();
+    pick.opener = opener && opener.nodeType === 1 ? opener : els.mRef;
+    pick.book = state.book;
+    pick.chapter = state.chapter;
+    pick.verse = barVerse || state.verse || null;
+    els.picker.hidden = false;
+    pick.bookOnly = isWide();
+    els.picker.classList.toggle('is-wide', pick.bookOnly);
+    pick.opener.setAttribute('aria-expanded', 'true');
+    // ტელეფონის „უკან" ამრჩევს ხურავს და არა ბიბლიის გვერდს
+    try {
+      history.pushState({ biblePicker: true }, '', location.href);
+      pick.pushed = true;
+    } catch (e) {
+      pick.pushed = false;
+    }
+    showStep('book');
+    els.pickerBack.focus({ preventScroll: true });
+  }
+
+  // then — რაც დახურვის შემდეგ ხდება (მაგ. ახალი თავის ჩატვირთვა). history.back()
+  // ასინქრონულია: თუ ჩატვირთვა მანამდე შეცვლიდა მისამართს, უკან დაბრუნება
+  // ძველ მისამართს აღადგენდა. ამიტომ popstate-ს ველოდებით.
+  function closePicker(then) {
+    if (!pickerOpen()) return;
+    if (pick.pushed) {
+      pick.after = then || null;
+      history.back();
+    } else {
+      finishClose(then);
+    }
+  }
+
+  function finishClose(then) {
+    pick.pushed = false;
+    pick.after = null;
+    pick.seq++;
+    els.picker.hidden = true;
+    const opener = pick.opener || els.mRef;
+    opener.setAttribute('aria-expanded', 'false');
+    if (then) then();
+    else opener.focus({ preventScroll: true });
+  }
+
+  function pickerMsg(body, text) {
+    const p = document.createElement('p');
+    p.className = 'bible-picker__msg';
+    p.textContent = text;
+    body.appendChild(p);
+    return p;
+  }
+
+  function pickerFetch(seq, body, book, chapter, render) {
+    const msg = pickerMsg(body, 'იტვირთება…');
+    fetchChapter(state.version, book, chapter).then(function (data) {
+      if (seq !== pick.seq) return;
+      msg.remove();
+      render(data);
+    }, function () {
+      if (seq !== pick.seq) return;
+      msg.textContent = 'ვერ ჩაიტვირთა. ';
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'bible-status__btn';
+      retry.textContent = 'სცადე თავიდან';
+      retry.addEventListener('click', function () { showStep(pick.step); });
+      msg.appendChild(retry);
+    });
+  }
+
+  // არჩეული ელემენტი სიის შუაში
+  function centerIn(body, el) {
+    if (el) body.scrollTop = Math.max(0, el.offsetTop - body.clientHeight / 2 + el.offsetHeight / 2);
+  }
+
+  // ერთი უჯრა ბადეში; არჩეული (სადაც ახლა ხარ ან რაც აირჩიე) — ოქროსფერი
+  function pickerCell(label, current, onPick, title) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'bible-picker__cell' + (current ? ' is-current' : '');
+    if (current) b.setAttribute('aria-current', 'true');
+    if (title) b.setAttribute('aria-label', title);
+    b.textContent = label;
+    b.addEventListener('click', onPick);
+    return b;
+  }
+
+  function renderBooks(body) {
+    if (!state.books.length) {
+      pickerMsg(body, 'იტვირთება…');
+      return;
+    }
+    [
+      { label: 'ძველი აღთქმა', from: 1, to: NT_START - 1 },
+      { label: 'ახალი აღთქმა', from: NT_START, to: 66 }
+    ].forEach(function (g) {
+      const head = document.createElement('p');
+      head.className = 'bible-picker__head';
+      head.textContent = g.label;
+      body.appendChild(head);
+      const grid = document.createElement('div');
+      grid.className = 'bible-picker__grid bible-picker__grid--books';
+      for (let n = g.from; n <= g.to && n <= state.books.length; n++) {
+        grid.appendChild(pickerCell(bookLabel(n), n === pick.book, function () {
+          // კომპიუტერზე მხოლოდ წიგნი ირჩევა (თომა) — 1-ლ თავზე გადადის, თავს/მუხლს
+          // ზედა ზოლის ველები ირჩევს; იგივე წიგნი — უბრალოდ იხურება
+          if (pick.bookOnly) {
+            if (n === state.book) closePicker();
+            else choose(n, 1, null);
+            return;
+          }
+          pick.book = n;
+          pick.chapter = null;
+          pick.verse = null;
+          // ერთთავიანი წიგნი (აბდია, ფილიმონი, 2–3 იოანე, იუდა) — პირდაპირ მუხლებზე
+          if (PRINTED_CHAPTERS[n - 1] === 1) {
+            pick.chapter = 1;
+            showStep('verse');
+          } else {
+            showStep('chapter');
+          }
+        }, state.books[n - 1]));
+      }
+      body.appendChild(grid);
+    });
+    centerIn(body, body.querySelector('.is-current'));
+  }
+
+  function renderNums(body, nums, current, onPick, kind) {
+    const grid = document.createElement('div');
+    grid.className = 'bible-picker__grid bible-picker__grid--' + kind;
+    nums.forEach(function (n) {
+      grid.appendChild(pickerCell(String(n), n === current, function () { onPick(n); }));
+    });
+    body.appendChild(grid);
+    centerIn(body, grid.querySelector('.is-current'));
+  }
+
+  // ზედა ზოლი: „იგ 19 : 14“ — მიმდინარე ნაბიჯი მსხვილად. ჯერ აურჩეველი არ ჩანს,
+  // მიმდინარე ნაბიჯზე კი მის ადგილას სიტყვა დგას („მათ თავი“, „მათ 5 : მუხლი“).
+  function syncPickerBar() {
+    const vals = {
+      book: bookLabel(pick.book),
+      chapter: pick.chapter ? String(pick.chapter) : (pick.step === 'chapter' ? 'თავი' : ''),
+      verse: pick.verse ? String(pick.verse) : (pick.step === 'verse' ? 'მუხლი' : '')
+    };
+    // კომპიუტერზე ზოლში მხოლოდ წიგნია („რომაელთა მიმართ")
+    if (pick.bookOnly) vals.chapter = vals.verse = '';
+    els.pickerCrumbs.forEach(function (c) {
+      const s = c.getAttribute('data-step');
+      const on = s === pick.step;
+      c.textContent = vals[s];
+      c.hidden = !vals[s];
+      c.classList.toggle('is-active', on);
+      c.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    els.pickerColon.hidden = !vals.verse;
+    els.pickerDots.forEach(function (d) {
+      d.classList.toggle('is-active', d.getAttribute('data-step') === pick.step);
+    });
+    els.pickerBack.setAttribute('aria-label', pick.step === 'book' ? 'დახურვა' : 'უკან');
+    els.pickerGo.setAttribute('aria-label', 'გადასვლა: ' + titleFor(pick.book, pick.chapter || 1)
+      + (pick.verse ? ':' + pick.verse : ''));
+  }
+
+  function showStep(step) {
+    if (step === 'verse' && !pick.chapter) step = 'chapter';
+    pick.step = step;
+    const seq = ++pick.seq;
+    syncPickerBar();
+    const body = els.pickerBody;
+    body.innerHTML = '';
+    body.scrollTop = 0;
+    if (step === 'book') {
+      renderBooks(body);
+      return;
+    }
+
+    if (step === 'chapter') {
+      const count = PRINTED_CHAPTERS[pick.book - 1] || (pick.book === state.book ? state.chapters : 0);
+      const done = function (n) {
+        renderNums(body, Array.from({ length: n }, function (_, i) { return i + 1; }), pick.chapter, function (c) {
+          pick.chapter = c;
+          pick.verse = null;
+          showStep('verse');
+        }, 'chapters');
+      };
+      if (count) done(count);
+      else pickerFetch(seq, body, pick.book, 1, function (data) { done(data.chapters); });
+      return;
+    }
+
+    pickerFetch(seq, body, pick.book, pick.chapter, function (data) {
+      const nums = data.verses.filter(function (v) { return v.text; }).map(function (v) { return v.n; });
+      if (!nums.length) {
+        pickerMsg(body, 'ამ თარგმანში ეს თავი არ არის — აირჩიე სხვა თარგმანი.');
+        return;
+      }
+      renderNums(body, nums, pick.verse, function (n) {
+        pick.verse = n;
+        choose(pick.book, pick.chapter, n);
+      }, 'verses');
+    });
+  }
+
+  // ‹ — წინა ნაბიჯი; წიგნების ნაბიჯზე ამრჩევი იხურება
+  function pickerBack() {
+    const i = STEPS.indexOf(pick.step);
+    if (i > 0) showStep(STEPS[i - 1]);
+    else closePicker();
+  }
+
+  // გასმით შემდეგ ნაბიჯზე: თავებზე ყოველთვის, მუხლებზე — თუ თავი უკვე არჩეულია
+  function pickerForward() {
+    if (pick.step === 'book') showStep('chapter');
+    else if (pick.step === 'chapter' && pick.chapter) showStep('verse');
+  }
+
+  // „გადასვლა ›“ — რაც აქამდე აირჩიე: წიგნი (1-ლი თავი), თავი (თავიდან) ან მუხლი.
+  // არაფერი შეგიცვლია — უბრალოდ იხურება, იქვე რჩები.
+  function pickerGo() {
+    const chapter = pick.chapter || 1;
+    if (pick.book === state.book && chapter === state.chapter && (pick.verse || null) === (barVerse || null)) {
+      closePicker();
+      return;
+    }
+    choose(pick.book, chapter, pick.verse);
+  }
+
+  function choose(book, chapter, verse) {
+    closePicker(function () {
+      const same = book === state.book && chapter === state.chapter && els.text.children.length;
+      if (same) {
+        if (verse) {
+          highlightVerse(verse, true);
+        } else {
+          state.verse = null;
+          scrollToReader();
+        }
+        savePosition();
+        syncDropdowns();
+        return;
+      }
+      state.book = book;
+      state.chapter = chapter;
+      state.verse = verse || null;
+      load({ scroll: !verse });
+    });
+  }
+
+  // გასმა მარცხნივ — შემდეგი თავი, მარჯვნივ — წინა. მხოლოდ მკაფიო
+  // ჰორიზონტალური მოძრაობა ითვლება, რომ ჩვეულებრივ სქროლს არ შეეშალოს.
+  function bindSwipe() {
+    let sx = 0;
+    let sy = 0;
+    let st = 0;
+    let on = false;
+    els.bookView.addEventListener('touchstart', function (e) {
+      on = false;
+      if (isWide() || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      // ეკრანის კიდიდან დაწყებული გასმა ბრაუზერის „უკან"-ია — მას არ ვეხებით
+      if (t.clientX < 24 || t.clientX > window.innerWidth - 24) return;
+      sx = t.clientX;
+      sy = t.clientY;
+      st = Date.now();
+      on = true;
+    }, { passive: true });
+    els.bookView.addEventListener('touchend', function (e) {
+      if (!on) return;
+      on = false;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - sx;
+      const dy = t.clientY - sy;
+      if (Date.now() - st > 800 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;
+      if (sheet.root && !sheet.root.hidden) return;
+      const sel = window.getSelection && window.getSelection();
+      if (sel && !sel.isCollapsed) return;
+      stepChapter(dx < 0 ? 1 : -1, { scroll: true, slide: dx < 0 ? 1 : -1 });
+    }, { passive: true });
+    els.bookView.addEventListener('touchcancel', function () { on = false; }, { passive: true });
+  }
+
+  function bindMobile() {
+    if (!els.mbar || !els.picker) return;
+
+    VERSIONS.forEach(function (v) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'bible-pop__opt';
+      b.setAttribute('role', 'menuitemradio');
+      b.dataset.value = v.id;
+      const code = document.createElement('span');
+      code.className = 'bible-pop__code';
+      code.textContent = v.code;
+      const name = document.createElement('span');
+      name.className = 'bible-pop__name';
+      name.textContent = v.short;
+      b.appendChild(code);
+      b.appendChild(name);
+      b.addEventListener('click', function () {
+        closePops(true);
+        if (els.version.value === v.id) return;
+        els.version.value = v.id;
+        els.version.dispatchEvent(new Event('change'));
+      });
+      els.versionPop.appendChild(b);
+    });
+
+    // ⋮ მენიუს მასალებს (შესავალი, რუკები, სიმფონია) bible-commentary.js ხსნის — მენიუ კი იხურება
+    Array.prototype.forEach.call(els.settingsPop.querySelectorAll('.bc-tool'), function (b) {
+      b.addEventListener('click', function () { closePops(); });
+    });
+    els.mVersion.addEventListener('click', function () { togglePop(els.versionPop, els.mVersion); });
+    els.mMore.addEventListener('click', function () { togglePop(els.settingsPop, els.mMore); });
+    els.mRef.addEventListener('click', openPicker);
+    document.addEventListener('pointerdown', function (e) {
+      if (openPop && !openPop.pop.contains(e.target) && !openPop.btn.contains(e.target)) closePops();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (pickerOpen()) closePicker();
+      else if (openPop) closePops(true);
+    });
+
+    els.pickerBack.addEventListener('click', pickerBack);
+    els.pickerGo.addEventListener('click', pickerGo);
+    // „იგ 19 : 14“-ის ნაწილზე დაჭერა იმ ნაბიჯზე გადაგიყვანს
+    els.pickerCrumbs.forEach(function (c) {
+      c.addEventListener('click', function () { showStep(c.getAttribute('data-step')); });
+    });
+    // ნაბიჯებს შორის გასმა: მარცხნივ — შემდეგი, მარჯვნივ — წინა (როგორც სამი წერტილი გვიჩვენებს)
+    let px = 0;
+    let py = 0;
+    let pt = 0;
+    els.pickerBody.addEventListener('touchstart', function (e) {
+      const t = e.touches[0];
+      px = t.clientX;
+      py = t.clientY;
+      pt = e.touches.length === 1 && t.clientX > 24 && t.clientX < window.innerWidth - 24 ? Date.now() : 0;
+    }, { passive: true });
+    els.pickerBody.addEventListener('touchend', function (e) {
+      if (!pt) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - px;
+      const dy = t.clientY - py;
+      if (Date.now() - pt > 800 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;
+      if (dx < 0) pickerForward();
+      else if (pick.step !== 'book') pickerBack(); // წიგნებზე გასმა ამრჩევს არ ხურავს
+    }, { passive: true });
+    window.addEventListener('popstate', function () {
+      if (pickerOpen() && pick.pushed) finishClose(pick.after);
+    });
+
+    window.addEventListener('scroll', scheduleTrack, { passive: true });
+    window.addEventListener('resize', scheduleTrack);
+    bindSwipe();
+    syncBar();
+  }
+
   function bind() {
     els.version.addEventListener('change', function () {
       state.version = VERSIONS.find(function (v) { return v.id === els.version.value; }) || VERSIONS[0];
@@ -813,38 +1315,38 @@
     });
     els.prev.addEventListener('click', function () { stepChapter(-1); });
     els.next.addEventListener('click', function () { stepChapter(1); });
-    els.prevBottom.addEventListener('click', function () { stepPage(-1); });
-    els.nextBottom.addEventListener('click', function () { stepPage(1); });
+    els.prevBottom.addEventListener('click', function () { stepChapter(-1, { scroll: true }); });
+    els.nextBottom.addEventListener('click', function () { stepChapter(1, { scroll: true }); });
 
     els.themes.forEach(function (b) {
       b.addEventListener('click', function () { applyTheme(b.getAttribute('data-theme')); });
     });
 
-    let font = Number((function () { try { return localStorage.getItem(FONT_KEY); } catch (e) { return null; } })()) || 19;
-    font = applyFont(font);
+    let font = applyFont(savedFont());
     els.fontDown.addEventListener('click', function () { font = applyFont(font - 1); });
     els.fontUp.addEventListener('click', function () { font = applyFont(font + 1); });
+    els.fontSteps.forEach(function (b) {
+      b.addEventListener('click', function () { font = applyFont(font + Number(b.getAttribute('data-font-step'))); });
+    });
 
     document.addEventListener('keydown', function (e) {
       if (e.target.matches('input, select, textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
       // გახსნილი სიის ან გაზიარების ფურცლის ქვეშ გვერდი არ უნდა გადაიფურცლოს.
-      if (openDropdown || (sheet.root && !sheet.root.hidden)) return;
-      if (e.key === 'ArrowLeft') stepPage(-1);
-      if (e.key === 'ArrowRight') stepPage(1);
+      if (openDropdown || (sheet.root && !sheet.root.hidden) || pickerOpen()) return;
+      if (e.key === 'ArrowLeft') stepChapter(-1, { scroll: true });
+      if (e.key === 'ArrowRight') stepChapter(1, { scroll: true });
     });
 
-    // ფანჯრის ზომა იშვიათად იცვლება — გვერდები მხოლოდ ბოლო ცვლილების შემდეგ ითვლება.
-    let resizeTimer = 0;
-    window.addEventListener('resize', function () {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(function () {
-        layoutBook();
-        if (state.verse) goToVerse(state.verse);
-      }, 150);
-    });
-    // ტელეფონსა და დესკტოპს შორის გადასვლისას (მაგ. ეკრანის მობრუნება) დაუყოვნებლივ.
-    if (BOOK_MQ.addEventListener) BOOK_MQ.addEventListener('change', layoutBook);
-    else if (BOOK_MQ.addListener) BOOK_MQ.addListener(layoutBook);
+    // ტელეფონსა და კომპიუტერს შორის გადასვლისას (მაგ. ეკრანის მობრუნება)
+    // ასოების ზომაც თავისი რეჟიმისა ბრუნდება.
+    function onModeChange() {
+      closePops();
+      if (pickerOpen()) closePicker();
+      font = applyFont(savedFont());
+      syncBar();
+    }
+    if (WIDE_MQ.addEventListener) WIDE_MQ.addEventListener('change', onModeChange);
+    else if (WIDE_MQ.addListener) WIDE_MQ.addListener(onModeChange);
 
     window.addEventListener('hashchange', function () {
       const h = readHash();
@@ -863,11 +1365,12 @@
     }), VERSIONS[0].id);
     applyTheme((function () { try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; } })());
     makeDropdown(els.version, { name: 'version', label: 'თარგმანი' });
-    makeDropdown(els.book, { name: 'book', label: 'წიგნი' });
+    makeDropdown(els.book, { name: 'book', label: 'წიგნი', picker: true });
     makeDropdown(els.chapter, { name: 'chapter', label: 'თავი', grid: true });
     makeDropdown(els.verse, { name: 'verse', label: 'მუხლი', grid: true, reselect: true });
     bind();
     bindSheet();
+    bindMobile();
 
     const h = readHash();
     const saved = readSaved();
@@ -880,5 +1383,7 @@
     load();
   }
 
+  // განმარტებების ფენისთვის (bible-commentary.js)
+  window.efckBible = { state: state, verseText: verseText, verseRef: verseRef, fetchChapter: fetchChapter };
   init();
 })();
