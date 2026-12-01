@@ -1,9 +1,9 @@
 /**
  * ბიბლია განმარტებებით — ფენა bible.js-ის თავზე (bible.html, 2026-12-01).
  * წყარო: ეკლესიის „ბიბლია კომენტარებით“ (NSFLB-ის ქართული, „პარადიგმა“, 2015) —
- * გამოქვეყნების ნებართვით. მონაცემები: data/commentary/<წიგნი>.json, figures.json,
- * abbreviations.json, harmony.json, symphony.json (scripts/build-commentary.js,
- * scripts/build-commentary-figures.js). წიგნის ნომრები holybible-ისაა, ნუმერაცია — ბეჭდური.
+ * გამოქვეყნების ნებართვით; © საქართველოს სახარების რწმენის ეკლესია. მონაცემები საჯარო
+ * რეპოში არ არის — დახურული ვორკერიდან (efck-commentary, API ქვემოთ) მოდის ნაწილ-ნაწილ;
+ * წყარო და აწყობა დახურულ რეპოშია. წიგნის ნომრები holybible-ისაა, ნუმერაცია — ბეჭდური.
  * მხოლოდ 2015-ის თარგმანში: 2013/2001-ში მკითხველი განმარტებების გარეშეა (body.bc-off).
  *
  * მუხლზე დაჭერა განმარტების ბოქსს ხსნის: კომპიუტერზე ტექსტის მარჯვნივ, ტელეფონზე
@@ -20,9 +20,11 @@
   const root = document.getElementById('bibleReader');
   if (!B || !root) return;
 
-  // გვერდის (pages/bible.html) მისამართიდან
-  const DATA = '../data/commentary/';
-  const IMG = '';
+  // განმარტებები საჯარო რეპოში აღარ არის (საავტორო უფლება, თომა 2026-12-01): დახურული
+  // ვორკერი (efck-commentary) მხოლოდ efckutaisi.ge-ს აძლევს და მხოლოდ ნაწილ-ნაწილ —
+  // ერთ თავს, ერთი წიგნის შესავალს, სიმფონიაში ძიების შედეგს
+  const API = 'https://efck-commentary.txelidze-toma.workers.dev/v1/';
+  const IMG = API; // ფიგურის file = „img/<id>.webp“
   const WIDE = window.matchMedia('(min-width: 1000px)');
   const $ = id => document.getElementById(id);
   const els = {
@@ -39,13 +41,22 @@
   /* ===== მონაცემები ===== */
   const books = new Map();
   const shared = {};
-  const getJSON = name => (shared[name] = shared[name] || fetch(DATA + name).then(r => { if (!r.ok) throw new Error(name); return r.json(); }));
+  const fetchJSON = path => fetch(API + path).then(r => { if (!r.ok) throw new Error(path); return r.json(); });
+  // ერთხელ ჩამოსატვირთი: 'figures', 'harmony', 'abbr', 'sym' (სიმფონიის სიტყვების რაოდენობა)
+  const getJSON = name => {
+    if (!shared[name]) {
+      shared[name] = fetchJSON(name);
+      shared[name].catch(() => { delete shared[name]; });
+    }
+    return shared[name];
+  };
   // „…წიგნის ბოლოს იხ. „ჭეშმარიტება მოქმედებაში“, N ნაწილი.“ — ბეჭდურ წიგნში ბოლო გვერდებზე
   // აგზავნიდა; აქ „ჭეშმარიტება მოქმედებაში“ ისედაც შესაბამის მუხლზე ჩანს, ამიტომ მითითება
   // იმალება (თომა, 2026-11-30). 1060 შემთხვევიდან 1049 მხოლოდ მითითებაა — განმარტება მთლიანად
   // ქრება; 11-ში ნამდვილ ტექსტთანაა გადაბმული — მხოლოდ მითითება ამოდის. ყველა შემოწმდა.
   const TIA_PTR = /(?:[^.!?]|(?:ფს|მეფ)\.)*?იხ(?:ილეთ|\.)\s*[„"]?ჭეშმარიტება\s+მოქმედებაში[“”"]?\s*,?\s*[^.!?]{0,30}?ნაწ(?:ილ(?:ი|ები))?(?:\s*(?:\d+|[IVX]+))?\.?(?:[^.!?]{0,40}?ბოლოს\.)?/g;
   function dropTiaPointers(d) {
+    if (!d.notes) return d;
     d.notes = d.notes.map(n => {
       if (!/ჭეშმარიტება\s+მოქმედებაში/.test(n.html)) return n;
       const html = n.html.replace(TIA_PTR, m => (/ჭეშმარიტება\s+მოქმედებაში/.test(m) ? ' ' : m)).replace(/\s{2,}/g, ' ').trim();
@@ -53,17 +64,20 @@
     }).filter(Boolean);
     return d;
   }
-  const getBook = b => {
-    if (!books.has(b)) {
-      const p = fetch(DATA + b + '.json').then(r => { if (!r.ok) throw new Error(b); return r.json(); }).then(dropTiaPointers);
-      books.set(b, p);
-      p.catch(() => books.delete(b));
+  // key — 'b/<წიგნი>' (შესავალი, გეგმა, „ჭეშმარიტება მოქმედებაში“) ან 'c/<წიგნი>/<თავი>' (ერთი თავის მასალა)
+  const cached = key => {
+    if (!books.has(key)) {
+      const p = fetchJSON(key).then(dropTiaPointers);
+      books.set(key, p);
+      p.catch(() => books.delete(key));
     }
-    return books.get(b);
+    return books.get(key);
   };
+  const getBook = b => cached('b/' + b);
+  const getChapter = (b, c) => cached('c/' + b + '/' + c);
   let ABBR = new Map();
   const ABBR_SHORT = {};
-  const abbrReady = getJSON('abbreviations.json').then(a => {
+  const abbrReady = getJSON('abbr').then(a => {
     ABBR = new Map(Object.entries(a.variants || {}));
     a.books.forEach(x => { ABBR.set(x.abbr.replace(/[\s.]/g, ''), x.book); ABBR_SHORT[x.book] = x.abbr; });
   }).catch(() => {});
@@ -477,7 +491,7 @@
 
   async function libraryTab(t) {
     if (t === 'maps') {
-      const figs = (await getJSON('figures.json')).figures;
+      const figs = (await getJSON('figures')).figures;
       const tile = f => '<button type="button" class="bc-tile" data-fig="' + esc(f.id) + '"><img loading="lazy" src="' + IMG + f.file + '" alt=""><span>'
         + esc(f.title || (f.kind === 'chart' ? 'ცხრილი' : 'რუკა')) + (f.book ? '<small>' + esc(bookName(f.book)) + (f.c ? ' ' + f.c + ':' + f.v : '') + '</small>' : '') + '</span></button>';
       const here = figs.filter(f => f.book === B.state.book && f.kind !== 'map');
@@ -486,7 +500,7 @@
         + '<h4>ყველა რუკა და ცხრილი</h4><div class="bc-grid">' + figs.filter(f => f.kind !== 'map' && f.book !== B.state.book).map(tile).join('') + '</div>' + SRC;
     }
     if (t === 'harmony') {
-      const hm = await getJSON('harmony.json');
+      const hm = await getJSON('harmony');
       const G = { mt: [40, 'მათ.'], mk: [41, 'მარკ.'], lk: [42, 'ლუკ.'], jn: [43, 'იოან.'] };
       return '<p class="bc-lead">იესოს ცხოვრების მოვლენები ქრონოლოგიურად — ოთხივე სახარების შესაბამისი ადგილებით. მითითებაზე დაჭერით ტექსტზე გადახვალ.</p><div class="bc-harm">'
         + hm.sections.map((s, i) => '<details' + (i === 0 ? ' open' : '') + '><summary>' + esc(s.title || '') + (s.date ? '<small>' + esc(s.date) + '</small>' : '') + '</summary>'
@@ -495,25 +509,47 @@
             + '<div class="bc-chips">' + Object.keys(G).filter(k => e.refs[k]).map(k => chipGo(parseRef(e.refs[k].replace(/[{}]/g, '').split(/[;,]/)[0], G[k][0]), G[k][1] + ' ' + e.refs[k])).join('') + '</div></div>').join('')
           + '</details>').join('') + '</div>';
     }
-    const sym = await getJSON('symphony.json');
+    const sym = await getJSON('sym');
     return '<div class="bc-search"><label><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="visually-hidden">სიმფონიაში ძიება</span>'
       + '<input id="bcSymInput" type="search" placeholder="მოძებნე სიტყვა ან სახელი" autocomplete="off"></label>'
-      + '<p class="bc-search__hint">მაგ.: <button type="button" data-sym="სიყვარული">სიყვარული</button>, <button type="button" data-sym="რწმენა">რწმენა</button>, <button type="button" data-sym="დავითი">დავითი</button> · ' + sym.entries.length + ' სიტყვა</p></div>'
+      + '<p class="bc-search__hint">მაგ.: <button type="button" data-sym="სიყვარული">სიყვარული</button>, <button type="button" data-sym="რწმენა">რწმენა</button>, <button type="button" data-sym="დავითი">დავითი</button> · ' + sym.count + ' სიტყვა</p></div>'
       + '<div id="bcSymOut"></div>';
   }
+  // სიმფონიაში ძიება ვორკერზე ხდება — პასუხად მხოლოდ ≤25 შესაბამისი სიტყვა მოდის
   let symQuery = '';
+  const symCache = new Map();
+  const symSearch = q => {
+    if (!symCache.has(q)) {
+      const p = fetchJSON('sym?q=' + encodeURIComponent(q));
+      symCache.set(q, p);
+      p.catch(() => symCache.delete(q));
+    }
+    return symCache.get(q);
+  };
   function bindSymphony() {
-    getJSON('symphony.json').then(sym => {
-      const inp = $('bcSymInput');
-      if (!inp) return;
-      inp.value = symQuery;
-      const run = () => { symQuery = inp.value.trim(); const out = $('bcSymOut'); if (out) out.innerHTML = symResults(sym, symQuery); };
-      inp.addEventListener('input', run);
-      els.pbody.querySelectorAll('[data-sym]').forEach(b => b.addEventListener('click', () => { inp.value = b.dataset.sym; run(); }));
-      run();
-      // კომპიუტერზე ძიების ველი მაშინვე მზადაა საწერად (ტელეფონზე კლავიატურა თავისით არ ამოხტეს)
-      if (WIDE.matches) inp.focus({ preventScroll: true });
-    });
+    const inp = $('bcSymInput');
+    if (!inp) return;
+    inp.value = symQuery;
+    let timer = 0;
+    const show = async () => {
+      const q = symQuery;
+      const out = $('bcSymOut');
+      if (!out) return;
+      if (!q) { out.innerHTML = symResults({ entries: [] }, ''); return; }
+      try {
+        const res = await symSearch(q);
+        if (q === symQuery) out.innerHTML = symResults(res, q);
+      } catch (e) {
+        if (q === symQuery) out.innerHTML = '<p class="bc-empty">ძიება ვერ მოხერხდა — სცადე ცოტა ხანში.</p>';
+      }
+    };
+    // აკრეფისას ყოველ ასოზე არა — პაუზის შემდეგ
+    const run = now => { symQuery = inp.value.trim(); clearTimeout(timer); timer = setTimeout(show, now ? 0 : 250); };
+    inp.addEventListener('input', () => run(false));
+    els.pbody.querySelectorAll('[data-sym]').forEach(b => b.addEventListener('click', () => { inp.value = b.dataset.sym; run(true); }));
+    run(true);
+    // კომპიუტერზე ძიების ველი მაშინვე მზადაა საწერად (ტელეფონზე კლავიატურა თავისით არ ამოხტეს)
+    if (WIDE.matches) inp.focus({ preventScroll: true });
   }
   function symResults(sym, q) {
     if (!q) return '<p class="bc-empty">სიმფონია ბიბლიის სახელებისა და მნიშვნელოვანი სიტყვების საძიებელია: ყოველ სიტყვას მოკლე ახსნა და მუხლების ჩამონათვალი აქვს.</p>';
@@ -687,7 +723,7 @@
       if (open && mode === 'book') render(true);
     }
     try {
-      const [data, figs] = await Promise.all([getBook(d.book), getJSON('figures.json').catch(() => ({ figures: [] })), abbrReady]);
+      const [data, figs] = await Promise.all([getChapter(d.book, d.chapter), getJSON('figures').catch(() => ({ figures: [] })), abbrReady]);
       if (d.book !== cur.book || d.chapter !== cur.chapter) return;
       cur.ch = buildChapter(data, figs.figures, d.chapter);
     } catch (e) { return; }
@@ -805,7 +841,7 @@
     else if (t.dataset.tabgo) { tab = t.dataset.tabgo; render(true); }
   });
   async function openFig(id) {
-    const f = (await getJSON('figures.json')).figures.find(x => x.id === id);
+    const f = (await getJSON('figures')).figures.find(x => x.id === id);
     if (!f) return;
     els.lbImg.src = IMG + f.file;
     els.lbCap.innerHTML = '<span>' + esc((f.title || (f.kind === 'chart' ? 'ცხრილი' : 'რუკა')) + (f.book ? ' — ' + bookName(f.book) + (f.c ? ' ' + f.c + ':' + f.v : '') : '')) + '</span>' + figText(f);
@@ -840,5 +876,5 @@
   };
   if (WIDE.addEventListener) WIDE.addEventListener('change', onWide); else if (WIDE.addListener) WIDE.addListener(onWide);
 
-  getJSON('figures.json').catch(() => {});
+  getJSON('figures').catch(() => {});
 })();
