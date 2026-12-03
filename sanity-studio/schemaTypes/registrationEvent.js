@@ -17,7 +17,20 @@ export const registrationEvent = {
         ],
         layout: 'radio',
       },
-      validation: Rule => Rule.required(),
+      // „Duplicate“ ღილაკი eventId-საც აკოპირებს. ორი დოკუმენტი ერთი ID-ით
+      // შეტყობინების ავტომატიკას აბნევდა — ამიტომ გამოქვეყნებას ვბლოკავთ.
+      validation: Rule =>
+        Rule.required().custom(async (value, context) => {
+          if (!value || !context.document) return true
+          const id = context.document._id.replace(/^drafts\./, '')
+          const count = await context.getClient({apiVersion: '2023-01-01'}).fetch(
+            'count(*[_type == "registrationEvent" && eventId == $value && !(_id in [$id, $draft])])',
+            {value, id, draft: 'drafts.' + id},
+          )
+          return count === 0
+            ? true
+            : 'ეს ღონისძიება უკვე არსებობს — სხვა დოკუმენტს იგივე იდენტიფიკატორი აქვს. ახლის შექმნის ნაცვლად ძველი შეცვალეთ.'
+        }),
     },
     {
       name: 'title',

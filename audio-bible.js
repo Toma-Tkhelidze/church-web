@@ -105,10 +105,15 @@
   }
 
   function savePos() {
+    clearTimeout(saveTimer);
+    saveTimer = 0;
     if (!track) return;
+    // სანამ ფაილის მეტამონაცემები არ მოსულა, currentTime 0-ია — მაშინ
+    // ადგილი resumeAt-შია (ბოლოს შენახული წამი), და სწორედ ის უნდა დარჩეს.
+    const time = resumeAt || els.audio.currentTime || 0;
     try {
       localStorage.setItem(POS_KEY, JSON.stringify({
-        book: track.book, index: track.index, time: Math.floor(els.audio.currentTime || 0)
+        book: track.book, index: track.index, time: Math.floor(time)
       }));
     } catch (e) { /* private mode */ }
   }
@@ -312,9 +317,18 @@
         els.cur.textContent = fmtTime(a.currentTime);
       }
       if (a.duration) els.miniFill.style.width = (a.currentTime / a.duration * 100).toFixed(2) + '%';
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(savePos, 1000);
+      // timeupdate წამში ~4-ჯერ მოდის. ტაიმერს თავიდან აღარ ვაწყობთ (ასე ის
+      // დაკვრისას არასდროს სრულდებოდა) — დაკვრისას ადგილი ყოველ 5 წამში ინახება.
+      if (!saveTimer) saveTimer = setTimeout(savePos, 5000);
     });
+    // გვერდის დახურვისას ან აპიდან გასვლისას — ბოლო წამიც შევინახოთ.
+    window.addEventListener('pagehide', savePos);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') savePos();
+    });
+    // script.js ფონზე 30 წუთზე მეტ ხანს დატოვებულ გვერდს თავიდან ტვირთავს —
+    // დაკვრის დროს ეს მოსმენას გააწყვეტდა (ჩაკეტილ ეკრანზე ხშირად უსმენენ).
+    (window.efcBusyChecks = window.efcBusyChecks || []).push(isPlaying);
     a.addEventListener('waiting', function () { root.classList.add('is-buffering'); });
     a.addEventListener('playing', function () { root.classList.remove('is-buffering'); });
     a.addEventListener('ended', function () {

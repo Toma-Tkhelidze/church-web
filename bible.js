@@ -817,6 +817,9 @@
   function openSheet(n) {
     if (!sheet.root || !verseText(n)) return;
     if (sheet.root.classList.contains('is-open')) return;
+    // დახურვის ანიმაცია ჯერ არ დასრულებულა — მისი ტაიმერი ახლა გახსნილ
+    // ფანჯარას დამალავდა და ის სამუდამოდ ჩაიკეტებოდა.
+    clearTimeout(sheetTimer);
     sheetVerse = n;
     highlightVerse(n, false);
     savePosition();
@@ -830,10 +833,15 @@
     sheet.copy.focus({ preventScroll: true });
   }
 
+  let sheetTimer = 0;
+
   function closeSheet() {
     if (!sheet.root || sheet.root.hidden) return;
     sheet.root.classList.remove('is-open');
-    setTimeout(function () { sheet.root.hidden = true; }, 220);
+    clearTimeout(sheetTimer);
+    sheetTimer = setTimeout(function () {
+      if (!sheet.root.classList.contains('is-open')) sheet.root.hidden = true;
+    }, 220);
   }
 
   function toast(msg) {

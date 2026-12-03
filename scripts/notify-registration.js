@@ -47,10 +47,23 @@ function image(evt, width) {
   return evt.imageUrl ? evt.imageUrl + '?w=' + width + '&fm=jpg&q=80' : '';
 }
 
+// ერთ eventId-ს რამდენიმე დოკუმენტი შეიძლება ჰქონდეს (Sanity-ში „Duplicate“
+// eventId-საც აკოპირებს). თითო ID-ზე ერთი ჩანაწერი: ღიაა, თუ ერთი მაინც ღიაა.
+// სხვაგვარად ღია და დახურული ასლი ერთმანეთს აუქმებდა — ფაილი არ იცვლებოდა,
+// შეტყობინება კი ყოველ 5 წუთში თავიდან იგზავნებოდა.
+function byEventId(list) {
+  const map = new Map();
+  for (const evt of list) {
+    const prev = map.get(evt.eventId);
+    if (!prev || (evt.status === 'active' && prev.status !== 'active')) map.set(evt.eventId, evt);
+  }
+  return [...map.values()];
+}
+
 async function claim() {
   const notified = readNotified();
   const opened = [];
-  for (const evt of await events()) {
+  for (const evt of byEventId(await events())) {
     if (evt.status === 'active' && !notified[evt.eventId]) {
       notified[evt.eventId] = { title: evt.title, at: new Date().toISOString() };
       opened.push(evt.eventId);
@@ -118,7 +131,7 @@ async function retry(label, fn) {
 }
 
 async function send(ids, dryRun) {
-  const all = await events();
+  const all = byEventId(await events());
   for (const id of ids) {
     const evt = all.find(e => e.eventId === id);
     if (!evt || evt.status !== 'active') {
