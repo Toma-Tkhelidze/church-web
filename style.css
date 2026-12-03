@@ -5503,6 +5503,12 @@ a.next-service .ns-where, .next-service a.ns-where {
         bottom: calc(var(--tabbar-space) + 12px) !important;
     }
 
+    /* გვერდის ბოლოს „ზემოთ ასვლის“ ღილაკი საავტორო ხაზს და
+       „კონფიდენციალურობას“ ფარავდა — ფუტერს ქვემოთ ღილაკის სიმაღლის ადგილს ვუტოვებთ. */
+    .footer-bottom {
+        padding-bottom: 72px;
+    }
+
     .install-bar {
         bottom: calc(var(--tabbar-space) + 10px);
     }

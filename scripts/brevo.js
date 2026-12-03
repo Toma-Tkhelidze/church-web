@@ -45,19 +45,22 @@ async function brevo(method, endpoint, body) {
 
 // კამპანია და არა transactional: სიაზე გაგზავნისას Brevo თავად
 // ამატებს გამოწერის გაუქმების ბმულს და პატივს სცემს უარის თქმას.
-async function sendCampaign({ name, subject, html }) {
+// wrap — თავიდან ცდის ფუნქცია (არასავალდებულო). კამპანიის შექმნასა და
+// გაგზავნას ცალ-ცალკე ვცდით: ერთად რომ ვცდიდით, გაგზავნის წამიერი ხარვეზი
+// მეორე კამპანიას შექმნიდა და ხალხს წერილი ორჯერ მოუვიდოდა.
+async function sendCampaign({ name, subject, html }, wrap = fn => fn()) {
   if (!process.env.BREVO_API_KEY) {
     throw new Error('BREVO_API_KEY ცარიელია — გაგზავნა შეუძლებელია.');
   }
-  const campaign = await brevo('POST', '/emailCampaigns', {
+  const campaign = await wrap(() => brevo('POST', '/emailCampaigns', {
     name: name + ' (' + new Date().toISOString().slice(0, 10) + ')',
     subject: subject,
     sender: SENDER,
     type: 'classic',
     htmlContent: html,
     recipients: { listIds: [LIST_ID] }
-  });
-  await brevo('POST', '/emailCampaigns/' + campaign.id + '/sendNow');
+  }));
+  await wrap(() => brevo('POST', '/emailCampaigns/' + campaign.id + '/sendNow'));
   return campaign.id;
 }
 

@@ -90,6 +90,8 @@
   }
 
   function fmtTime(s) {
+    // ზოგი ნაკადი ხანგრძლივობას Infinity-ით იწყებს — „Infinity:NaN:NaN“ არ გვინდა.
+    if (!Number.isFinite(s)) return '–:––';
     s = Math.max(0, Math.floor(s || 0));
     const h = Math.floor(s / 3600);
     const m = Math.floor((s % 3600) / 60);
@@ -148,6 +150,9 @@
     opts = opts || {};
     track = t;
     resumeAt = opts.at || 0;
+    // თავი თუ ზოლის გადათრევისას დასრულდა, „change“ აღარ მოვა — ზოლი
+    // სამუდამოდ „გადათრევის“ რეჟიმში რჩებოდა და დრო აღარ ახლდებოდა.
+    seeking = false;
     els.audio.src = t.src;
     els.audio.playbackRate = Number(els.rate.dataset.rate) || 1;
     els.book.textContent = data.names[t.book - 1];
@@ -307,8 +312,9 @@
     a.addEventListener('loadedmetadata', function () {
       if (resumeAt && resumeAt < a.duration - 3) a.currentTime = resumeAt;
       resumeAt = 0;
-      els.seek.max = String(Math.floor(a.duration || 0));
-      els.seek.disabled = false;
+      const known = Number.isFinite(a.duration);
+      els.seek.max = String(known ? Math.floor(a.duration) : 0);
+      els.seek.disabled = !known;
       els.dur.textContent = fmtTime(a.duration);
     });
     a.addEventListener('timeupdate', function () {

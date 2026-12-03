@@ -1317,7 +1317,9 @@ window.efcIsName = function (value, minLetters) {
         // ჯვრით დახურვა ზოლს ჩუმდება, ღილაკს კი არა — აქედან
         // ნებისმიერ დროს შეიძლება ხელახლა გახსნა.
         btn.addEventListener('click', () => {
-            const bar = document.querySelector('.install-bar');
+            // ქუქიების ზოლსაც install-bar კლასი აქვს — მას არ ვეხებით,
+            // თორემ ადამიანი არჩევანს ვეღარ გააკეთებდა.
+            const bar = document.querySelector('.install-bar:not(.consent-bar)');
             if (bar) bar.remove();
             openBar();
         });

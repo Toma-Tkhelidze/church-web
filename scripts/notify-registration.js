@@ -35,8 +35,15 @@ async function events() {
   return (await res.json()).result || [];
 }
 
+// ფაილი არ არსებობს — ცარიელი ჩანაწერი. დაზიანებულია — ვჩერდებით: ცარიელად
+// რომ ჩაგვეთვალა, ყველა ღია ღონისძიებაზე შეტყობინება ხელახლა წავიდოდა.
 function readNotified() {
-  try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { return {}; }
+  let text;
+  try { text = fs.readFileSync(FILE, 'utf8'); } catch (e) {
+    if (e.code === 'ENOENT') return {};
+    throw e;
+  }
+  return JSON.parse(text);
 }
 
 function link(evt) {
@@ -157,7 +164,7 @@ async function send(ids, dryRun) {
       process.exitCode = 1;
     }
     try {
-      console.log('  წერილი გაიგზავნა, კამპანია ' + await retry('წერილი', () => sendCampaign(mail)));
+      console.log('  წერილი გაიგზავნა, კამპანია ' + await sendCampaign(mail, fn => retry('წერილი', fn)));
     } catch (err) {
       console.error('  წერილი ვერ გაიგზავნა: ' + err.message);
       process.exitCode = 1;

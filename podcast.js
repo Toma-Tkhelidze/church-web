@@ -540,6 +540,8 @@ let coverUrl = '';
     paintList();
     mediaSession(ep);
     if (autoplay) {
+      // მინი-პლეერის „×“ მხოლოდ იმ მოსმენას ეხებოდა — ახალ ეპიზოდზე ისევ ჩანს.
+      miniDismissed = false;
       try { localStorage.setItem(LAST_KEY, String(ep.id)); } catch (e) { /* private mode */ }
       resume();
       if (window.efcTrack) efcTrack('audio_play', { sermon_title: ep.title, resumed: pendingSeek ? 'yes' : 'no' });
@@ -666,6 +668,7 @@ let coverUrl = '';
     dlog('ღილაკი: ' + (sound.paused ? 'დაკვრა' : 'პაუზა'));
     if (sound.paused) {
       try { localStorage.setItem(LAST_KEY, String(current.id)); } catch (e) { /* private mode */ }
+      miniDismissed = false;
       resume();
     } else {
       sound.pause();
@@ -878,19 +881,29 @@ let coverUrl = '';
     else hideMini();
   }
 
+  // ერთი ტაიმერი ორივესთვის: თორემ დამალვის 300ms-იანი ტაიმერი ახლახან
+  // ხელახლა გამოჩენილ პლეერს მაინც მალავდა.
+  let miniTimer = 0;
+
   function showMini() {
-    if (!el.mini.hidden) return;
+    if (el.mini.classList.contains('is-open')) return;
+    clearTimeout(miniTimer);
     el.mini.hidden = false;
     document.body.classList.add('has-mini-player');
-    requestAnimationFrame(() => el.mini.classList.add('is-open'));
-    setTimeout(() => el.mini.classList.add('is-open'), 50);
+    // შუალედში დამალვა თუ მოხდა — აღარ ვხსნით.
+    const open = () => {
+      if (document.body.classList.contains('has-mini-player')) el.mini.classList.add('is-open');
+    };
+    requestAnimationFrame(open);
+    miniTimer = setTimeout(open, 50);
   }
 
   function hideMini() {
     if (el.mini.hidden) return;
+    clearTimeout(miniTimer);
     el.mini.classList.remove('is-open');
     document.body.classList.remove('has-mini-player');
-    setTimeout(() => { el.mini.hidden = true; }, 300);
+    miniTimer = setTimeout(() => { el.mini.hidden = true; }, 300);
   }
 
   el.miniClose.addEventListener('click', () => {

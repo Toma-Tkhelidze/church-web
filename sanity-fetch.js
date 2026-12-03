@@ -98,7 +98,8 @@ function normalizeFeedItems(rssData) {
     let id = null;
     if (item.guid) {
       const parts = item.guid.split(':');
-      if (parts.length >= 3) id = parts[2];
+      // „yt:video:<ID>“ — ID-ს იგივე შემოწმება, რაც ბმულიდან ამოღებულს.
+      if (parts.length >= 3 && YOUTUBE_ID.test(parts[2])) id = parts[2];
     }
     if (!id) id = getYouTubeId(item.link);
     if (!id) return null;
@@ -178,7 +179,10 @@ function fetchLatestPlaylistVideoId() {
 
     if (!items || !items.length) return archived;
     if (archived && !items.some(i => i.id === archived)) return archived;
-    const latest = items.reduce((a, b) => (new Date(b.pubDate) > new Date(a.pubDate) ? b : a), items[0]);
+    // rss2json თარიღს „2026-11-22 10:15:32“ ფორმით წერს (UTC). Safari ასეთ
+    // ჩანაწერს ვერ კითხულობს (Invalid Date) და ყოველთვის პირველს ირჩევდა.
+    const time = s => Date.parse(String(s || '').replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(s || '') ? '' : 'Z')) || 0;
+    const latest = items.reduce((a, b) => (time(b.pubDate) > time(a.pubDate) ? b : a), items[0]);
     return latest ? latest.id : archived;
   });
 }

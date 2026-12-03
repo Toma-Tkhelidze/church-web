@@ -7,3 +7,11 @@ Thumbs.db
 *.log
 scratch/
 workers/*/.wrangler/
+
+# ლოკალური საიდუმლოები (wrangler, Sanity) — რეპოში არასდროს
+.env
+.env.*
+**/.dev.vars
+**/.dev.vars.*
+*.pem
+*.key

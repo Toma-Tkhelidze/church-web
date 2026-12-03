@@ -69,19 +69,27 @@ self.addEventListener('activate', event => {
 // ჯერ ქსელი, ჩავარდნისას ქეში. წარმატებულ პასუხს ვინახავთ, რომ
 // ოფლაინში იგივე გვერდი გაიხსნას. key — ქეშის სახელი, თუ მისამართში
 // ცვალებადი გასაღებია (?v=…) და ყოველ ვერსიაზე ცალკე ასლი არ გვინდა.
-function networkFirst(request, fallbackUrl, key) {
+// ქეშში ჩაწერა ფონურად. waitUntil — რომ ბრაუზერმა ვორკერი ჩაწერის
+// დასრულებამდე არ გააჩეროს. მხოლოდ სრული (200) პასუხი: ნაწილობრივს (206)
+// cache.put უარყოფს. ჩავარდნა უვნებელია — შემდეგ ჯერზე ისევ ვცდით.
+function store(event, key, response) {
+  if (!response || response.status !== 200 || response.type !== 'basic') return;
+  const copy = response.clone();
+  event.waitUntil(caches.open(RUNTIME_CACHE).then(cache => cache.put(key, copy)).catch(() => {}));
+}
+
+function networkFirst(event, fallbackUrl, key) {
+  const request = event.request;
   key = key || request;
   return fetch(request)
     .then(response => {
-      if (response && response.ok) {
-        const copy = response.clone();
-        caches.open(RUNTIME_CACHE).then(cache => cache.put(key, copy));
-      }
+      store(event, key, response);
       return response;
     })
     .catch(() => lookup(key).then(cached => {
       if (cached) return cached;
-      if (fallbackUrl) return lookup(fallbackUrl);
+      // offline.html ინსტალაციისას თუ ვერ შეინახა — undefined-ს ვერ დავაბრუნებთ.
+      if (fallbackUrl) return lookup(fallbackUrl).then(hit => hit || Response.error());
       return Response.error();
     }));
 }
@@ -97,17 +105,17 @@ function lookup(key) {
 }
 
 // ჯერ ქეში, პარალელურად ფონურად ვანახლებთ — შემდეგი შემოსვლისთვის.
-function cacheFirst(request) {
+function cacheFirst(event) {
+  const request = event.request;
   return lookup(request).then(cached => {
     const network = fetch(request)
       .then(response => {
-        if (response && response.ok) {
-          const copy = response.clone();
-          caches.open(RUNTIME_CACHE).then(cache => cache.put(request, copy));
-        }
+        store(event, request, response);
         return response;
       })
       .catch(() => cached || Response.error());
+    // ქეშიდან ვპასუხობთ, მაგრამ ფონური განახლება ბოლომდე უნდა მივიდეს.
+    if (cached) event.waitUntil(network.catch(() => {}));
     return cached || network;
   });
 }
@@ -125,7 +133,7 @@ self.addEventListener('fetch', event => {
     // „/“ და „/index.html“ ერთი გვერდია — ერთ გასაღებზე ვინახავთ, რომ
     // ოფლაინში ორივე ბმულმა ბოლოს ნანახი ასლი გახსნას.
     const navKey = url.pathname.endsWith('/') ? url.origin + url.pathname + 'index.html' : request;
-    event.respondWith(networkFirst(request, new URL('offline.html', BASE).href, navKey));
+    event.respondWith(networkFirst(event, new URL('offline.html', BASE).href, navKey));
     return;
   }
 
@@ -133,10 +141,10 @@ self.addEventListener('fetch', event => {
   if (/\.(css|js|json)$/i.test(url.pathname)) {
     // მონაცემთა ფაილი ერთ სახელით ინახება, გასაღების მიუხედავად.
     const key = url.pathname.indexOf('/data/') !== -1 ? url.origin + url.pathname : request;
-    event.respondWith(networkFirst(request, null, key));
+    event.respondWith(networkFirst(event, null, key));
     return;
   }
 
   // სურათები, შრიფტები და დანარჩენი.
-  event.respondWith(cacheFirst(request));
+  event.respondWith(cacheFirst(event));
 });

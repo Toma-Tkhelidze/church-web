@@ -301,11 +301,14 @@
   function readHash() {
     const params = new URLSearchParams(location.hash.replace(/^#/, ''));
     const p = (params.get('p') || '').split('.');
+    // მხოლოდ დადებითი მთელი რიცხვი: „1e-2“, „-5“ და მსგავსი ბმული მკითხველს
+    // „იტვირთება“-ში ჭედავდა.
+    const num = function (s) { return /^\d{1,3}$/.test(s || '') && Number(s) > 0 ? Number(s) : null; };
     return {
       version: params.get('v') || null,
-      book: Number(p[0]) || null,
-      chapter: Number(p[1]) || null,
-      verse: Number(p[2]) || null
+      book: num(p[0]),
+      chapter: num(p[1]),
+      verse: num(p[2])
     };
   }
 
@@ -584,7 +587,9 @@
       const book = state.book + delta;
       if (book < 1 || book > 66) return;
       state.book = book;
-      state.chapter = delta > 0 ? 1 : 9999;
+      // უკან — წინა წიგნის ბოლო თავზე. თავების რაოდენობა ცნობილია, ამიტომ
+      // „9999"-ით აღარ ვითხოვთ (ეს 3 ზედმეტ მოთხოვნას აგზავნიდა და ოფლაინში ვარდებოდა).
+      state.chapter = delta > 0 ? 1 : (PRINTED_CHAPTERS[book - 1] || 1);
     }
     load(opts);
   }
