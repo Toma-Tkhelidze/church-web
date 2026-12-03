@@ -3,18 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="ქუთაისის სახარების რწმენის ეკლესიის ქადაგებები და სწავლებები – ყოველკვირეული ქადაგებები ვიდეოდ და აუდიოდ, ქართულად.">
+    <meta name="description" content="ქუთაისის სახარების რწმენის ეკლესიის ქადაგებები და სწავლებები – ყოველკვირეული ქადაგებები ვიდეო და აუდიო ფორმატში, ქართულად.">
     <title>ქადაგებები – სახარების რწმენის ეკლესია, ქუთაისი</title>
     <!-- ზოგადი ბარათი გვერდის ბმულისთვის. კონკრეტულ ქადაგებას თავისი
          ბარათი s/<ID>.html-ში აქვს (scripts/build-share-pages.js). -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="სახარების რწმენის ეკლესია – ქუთაისი">
-    <meta property="og:title" content="ონლაინ ქადაგებები – სახარების რწმენის ეკლესია">
-    <meta property="og:description" content="მოუსმინე და გაიზარდე რწმენაში — ყოველკვირეული ქადაგებები ვიდეოდ და აუდიოდ.">
+    <meta property="og:title" content="ქადაგებები – სახარების რწმენის ეკლესია">
+    <meta property="og:description" content="ყველა ქადაგება — უყურე ან მოუსმინე. ყოველკვირეული ქადაგებები ვიდეო და აუდიო ფორმატში.">
     <meta property="og:url" content="https://efckutaisi.ge/pages/sermons.html">
     <link rel="canonical" href="https://efckutaisi.ge/pages/sermons.html">
     <meta property="og:locale" content="ka_GE">
-    <meta property="og:image" content="https://images.unsplash.com/photo-1438032005730-c779502df39b?auto=format&amp;fit=crop&amp;fm=jpg&amp;q=80&amp;w=1200&amp;h=630">
+    <meta property="og:image" content="https://images.unsplash.com/photo-1509021436665-8f07dbf5bf1d?auto=format&amp;fit=crop&amp;fm=jpg&amp;q=80&amp;w=1200&amp;h=630">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
@@ -105,9 +105,16 @@
     </script>
     <style>/* სპეციფიკური სტილები ქადაგებების გვერდისთვის */
         .sermons-hero {
-            background: linear-gradient(rgba(17, 17, 17, 0.75), rgba(17, 17, 17, 0.95)), url('https://images.unsplash.com/photo-1438032005730-c779502df39b?auto=format&fit=crop&q=80&w=1600') center/cover no-repeat !important;
+            /* გაშლილი ბიბლია (Unsplash 9zsHNt5OpqE). ფოტოს შეცვლისას ფაილს
+               ახალი სახელი დაარქვი — service worker სურათებს ქეშიდან აძლევს. */
+            background: linear-gradient(rgba(17, 17, 17, 0.6), rgba(17, 17, 17, 0.85)), url('images/headers/sermons-bible-wide.webp') center 45%/cover no-repeat !important;
             /* სანამ სურათი მოვა, თეთრის ნაცვლად მუქი ფონი დგას */
             background-color: #111111 !important;
+        }
+        @media (max-width: 767px) {
+            .sermons-hero {
+                background-image: linear-gradient(rgba(17, 17, 17, 0.6), rgba(17, 17, 17, 0.85)), url('images/headers/sermons-bible-sm.webp') !important;
+            }
         }
         .grid-uppertitle {
             display: block;
@@ -2127,9 +2134,8 @@
 <section class="hero-section sermons-hero" style="height: 45vh; min-height: 350px;" aria-label="გვერდის ბანერი">
         <div class="hero-overlay" aria-hidden="true"></div>
         <div class="hero-content">
-            <span class="grid-uppertitle">მედიაარქივი</span>
-            <h1>ონლაინ ქადაგებები</h1>
-            <p class="cursive-text" style="margin-bottom: 0; color: var(--gold-light);">მოუსმინე და გაიზარდე რწმენაში</p>
+            <h1>ქადაგებები</h1>
+            <p class="cursive-text" style="margin-bottom: 0; color: var(--gold-light);">ყველა ქადაგება — უყურე ან მოუსმინე</p>
         </div>
     </section>
 
