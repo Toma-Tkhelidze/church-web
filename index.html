@@ -72,8 +72,8 @@
     {
       "@type": "WebSite",
       "@id": "https://efckutaisi.ge/#website",
-      "name": "სახარების რწმენის ეკლესია – ქუთაისი",
-      "alternateName": "EFC Kutaisi",
+      "name": "ქუთაისის სახარების რწმენის ეკლესია",
+      "alternateName": ["სახარების რწმენის ეკლესია – ქუთაისი", "EFC Kutaisi"],
       "url": "https://efckutaisi.ge/",
       "inLanguage": "ka",
       "publisher": {
@@ -83,6 +83,12 @@
   ]
 }
     </script>
+    <!-- მთავარი ბანერის ფოტო (LCP): ფონად style.css-შია, ამიტომ ბრაუზერი მას მხოლოდ CSS-ის
+         ჩამოტვირთვის შემდეგ პოულობდა. preload ადრე იწყებს. მისამართი ზუსტად უნდა ემთხვეოდეს
+         style.css-ის .hero-section-ისას და sanity-fetch.js-ის sanityImageUrl(…, 1920)-ს —
+         Studio-ში ბანერს რომ შეცვლი, აქაც შეცვალე, თორემ ფოტო ორჯერ ჩამოიტვირთება. -->
+    <link rel="preload" as="image" href="https://cdn.sanity.io/images/f9j6xr69/production/8c706cd07cb64da59f514befbce40859aad70042-2560x1440.jpg?w=1920&amp;fm=webp&amp;q=80" fetchpriority="high">
+    <link rel="preconnect" href="https://cdn.sanity.io">
     <link rel="preconnect" href="https://f9j6xr69.apicdn.sanity.io" crossorigin>
     <link rel="dns-prefetch" href="https://f9j6xr69.apicdn.sanity.io">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -92,8 +98,8 @@
     <link rel="preload" href="fonts/FiraGO-Bold.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/FiraGO-MediumItalic.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/NotoSansGeorgian-VF-georgian.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="fonts/fa/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="fonts/fa/fa-brands-400.woff2" as="font" type="font/woff2" crossorigin>
+    <!-- Font Awesome-ის ფაილები აქ preload-ით აღარ იწყება — ბანერის ფოტოს არხს არ ეცილებიან;
+         icons.css-იდან ჩვეულებრივად იტვირთება. -->
     <!-- ხატულები: Font Awesome მხოლოდ საიტზე გამოყენებული ხატულებით (scripts/build-icons.js) -->
     <link rel="stylesheet" href="icons.css">
     <!-- Noto Sans Georgian საიტზევე დევს (style.css). Montserrat და Playfair მხოლოდ ლათინურ ასოებსა და
@@ -171,7 +177,7 @@
 <header class="main-header" role="banner">
     <div class="header-container">
         <div class="logo">
-            <a href="index.html" aria-label="ქუთაისის სახარების რწმენის ეკლესია – მთავარი">
+            <a href="/" aria-label="ქუთაისის სახარების რწმენის ეკლესია – მთავარი">
                 <svg width="70" height="70" viewBox="0 0 2000 2000" fill="none" aria-hidden="true">
                     <style type="text/css">
                         .st0{fill:#FFFFFF;}

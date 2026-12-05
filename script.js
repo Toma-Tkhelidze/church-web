@@ -1575,7 +1575,7 @@ window.efcIsName = function (value, minLetters) {
         const sub = inPages ? '' : 'pages/';
 
         const items = [
-            { href: root + 'index.html', icon: 'fa-house', label: 'მთავარი' },
+            { href: '/', icon: 'fa-house', label: 'მთავარი' },
             { href: sub + 'sermons.html', icon: 'fa-play', label: 'ქადაგებები' },
             { href: sub + 'bible.html', icon: 'fa-book-bible', label: 'ბიბლია' },
             { href: sub + 'contact.html', icon: 'fa-envelope', label: 'კონტაქტი' }
