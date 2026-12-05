@@ -2612,6 +2612,7 @@ main section:not(.hero-section):not(.contact-section) .container {
     main .info-grid-container,
     main .single-leader-section .container,
     main .team-asymmetric-layout,
+    main .counseling-text-content,
     main section:not(.hero-section):not(.contact-section) .container {
         padding-left: 20px !important;
         padding-right: 20px !important;
@@ -4829,7 +4830,9 @@ a.next-service .ns-where, .next-service a.ns-where {
    !important-ით, რომელიც ინლაინ სტილსაც ფარავდა — ანუ შრიფტი ისედაც
    FiraGo იყო და არაფერი შეცვლილა. */
 #modalTitle {
-    font-size: 2rem;
+    /* ტელეფონზე პატარავდება, რომ გრძელი სიტყვა (მაგ. „ახალგაზრდობის“)
+       შუაზე არ გაიყოს; 427px-დან ზევით ისევ 2rem-ია. */
+    font-size: clamp(1.4rem, 7.5vw, 2rem);
     color: #111;
     margin: 0 0 25px 0;
 }
