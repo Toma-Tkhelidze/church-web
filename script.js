@@ -1073,11 +1073,36 @@ window.efcIsName = function (value, minLetters) {
         });
     };
 
+    // OneSignal-ი (იხ. „Push შეტყობინებები“ ქვემოთ) იმავე sw.js-ს თავისებურად
+    // არეგისტრირებს: sw.js?appId=…&sdkVersion=…. ბრაუზერისთვის ეს სხვა
+    // მისამართია, ანუ ახალი ვორკერი. ჩვენ რომ ყოველ გვერდზე ისევ უბრალო
+    // sw.js დაგვერეგისტრირებინა, ვორკერი ყოველ გადასვლაზე ორჯერ თავიდან
+    // დაყენდებოდა (ჩვენ → OneSignal → ჩვენ…) და ყოველ ჯერზე გვერდის
+    // მოთხოვნები ~1 წამით შეჩერდებოდა. დაინსტალირებულ აპში SDK ყველა
+    // გვერდზე იტვირთება — აპი სწორედ ამიტომ ჭედავდა. ამიტომ: თუ sw.js
+    // უკვე დგას, რა პარამეტრითაც არ უნდა იყოს, მხოლოდ განახლებას ვამოწმებთ.
+    const swPath = new URL(swUrl).pathname;
+    const isOurs = worker => !!worker && new URL(worker.scriptURL).pathname === swPath;
+
+    function registerOnce() {
+        return navigator.serviceWorker.getRegistration(new URL('./', swUrl).href)
+            .then(existing => {
+                const worker = existing && (existing.installing || existing.waiting || existing.active);
+                if (isOurs(worker)) {
+                    // register() იგივე მისამართზე ახალ ვერსიასაც ამოწმებდა —
+                    // ამას ვინარჩუნებთ (iOS-ზე განახლება ამაზეა დამოკიდებული).
+                    existing.update().catch(() => {});
+                    return existing;
+                }
+                // updateViaCache: 'none' — თავად sw.js ყოველთვის ქსელიდან.
+                return navigator.serviceWorker.register(swUrl, { updateViaCache: 'none' });
+            });
+    }
+
     // რეგისტრაციას გვერდის ჩატვირთვის შემდეგ ვაკეთებთ, რომ პირველი
     // ჩვენებისთვის საჭირო ფაილებს არხი არ წაართვას.
     window.addEventListener('load', () => {
-        // updateViaCache: 'none' — თავად sw.js ყოველთვის ქსელიდან.
-        navigator.serviceWorker.register(swUrl, { updateViaCache: 'none' })
+        registerOnce()
             .then(registration => {
                 let hiddenAt = 0;
                 let checkedAt = Date.now();
