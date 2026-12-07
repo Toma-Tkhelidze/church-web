@@ -1534,9 +1534,8 @@
 
   // განმარტებების ფენისთვის (bible-commentary.js)
   window.efckBible = { state: state, verseText: verseText, verseRef: verseRef, fetchChapter: fetchChapter };
-  // init() — DOMContentLoaded-ზე, ანუ bible-commentary.js-ის შემდეგ: მაშინ efckBible.prepare უკვე არსებობს
-  // და load() ტექსტსა და განმარტებების ვორკერს ერთად, პარალელურად ითხოვს. ადრე პირველ ჩატვირთვაზე
-  // ვორკერს მხოლოდ ტექსტის მოსვლის შემდეგ ვეკითხებოდით — ორი მოთხოვნა რიგრიგობით.
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  // პირველ ჩატვირთვაზე განმარტებების ფენა (bible-commentary.js) ჯერ არ არის — ის თავისი ჩატვირთვისთანავე
+  // იწყებს ამ თავის მასალას (B.prefetch), ტექსტის პარალელურად; load() კი ტექსტის მოსვლის შემდეგ იმავე
+  // მოთხოვნას ელოდება. (DOMContentLoaded-ზე გადატანა script.js-ის დიდ დამმუშავებელს აცდევინებდა.)
+  init();
 })();

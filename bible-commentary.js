@@ -744,6 +744,9 @@
   B.prepare = (v, b, c) => (v && v.id === '2015' ? chapterReady(v, b, c) : null);
   // შემდეგი თავის მასალა წინასწარ (bible.js, ტექსტის ჩატვირთვიდან ცოტა ხანში)
   B.prefetch = (v, b, c) => { if (v && v.id === '2015') chapterReady(v, b, c).catch(() => {}); };
+  // გვერდის პირველ ჩატვირთვაზე bible.js თავის ტექსტს ამ ფაილამდე ითხოვს — მისი მასალაც ახლავე
+  // დავიწყოთ, ტექსტის პარალელურად (bible.js-ის load() მერე იმავე მოთხოვნას ელოდება)
+  B.prefetch(B.state.version, B.state.book, B.state.chapter);
 
   /* ===== მოვლენები ===== */
   root.addEventListener('bible:rendered', e => { onChapter(e.detail); fitPanel(); });
