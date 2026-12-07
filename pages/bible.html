@@ -16,14 +16,37 @@
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="preconnect" href="https://f9j6xr69.apicdn.sanity.io" crossorigin>
-    <link rel="dns-prefetch" href="https://f9j6xr69.apicdn.sanity.io">
+    <script>
+    /* თავის ტექსტს (~3 KB) მაშინვე ვითხოვთ, CSS-ისა და სკრიპტების პარალელურად — ადრე ის მხოლოდ
+       ყველა სკრიპტის ჩამოტვირთვის შემდეგ იწყებოდა. bible.js (fetchLocal) ამ პასუხს იყენებს;
+       თავის არჩევა bible.js-ის init()-ს იმეორებს (ჰეში → შენახული ადგილი → იოანე 1). */
+    (function () {
+      try {
+        var q = new URLSearchParams(location.hash.replace(/^#/, '')), p = (q.get('p') || '').split('.');
+        var num = function (s) { return /^\d{1,3}$/.test(s || '') && Number(s) > 0 ? Number(s) : null; };
+        var s = {}; try { s = JSON.parse(localStorage.getItem('efck-bible-pos')) || {}; } catch (e) { /* private mode */ }
+        var v = q.get('v') || s.version;
+        if (['2015', 'sbs2013', 'sbs2001'].indexOf(v) < 0) v = '2015';
+        var b = Math.min(Math.max(num(p[0]) || s.book || 43, 1), 66);
+        var c = num(p[1]) || (num(p[0]) ? 1 : s.chapter) || 1;
+        var url = new URL('../data/bible/' + v + '/' + b + '/' + c + '.json', location.href).href;
+        var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        if (ctrl) setTimeout(function () { ctrl.abort(); }, 10000);
+        window.efckBibleEarly = { url: url, res: fetch(url, ctrl ? { signal: ctrl.signal } : undefined) };
+        window.efckBibleEarly.res.catch(function () { /* bible.js თავიდან ცდის */ });
+      } catch (e) { /* bible.js ჩვეულებრივად ჩატვირთავს */ }
+    })();
+    </script>
+    <!-- განმარტებების ვორკერი (bible-commentary.js): კავშირი ტექსტის მოსვლამდე მზად იყოს -->
+    <link rel="preconnect" href="https://efck-commentary.txelidze-toma.workers.dev" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- ყველა გვერდზე გამოყენებული შრიფტები: CSS-თან ერთად იწყებენ ჩამოტვირთვას და არა მის შემდეგ -->
     <link rel="preload" href="../fonts/FiraGO-Medium.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../fonts/FiraGO-Bold.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../fonts/FiraGO-MediumItalic.woff2" as="font" type="font/woff2" crossorigin>
+    <!-- ბიბლიის თავის სათაური და მუხლების ნომრები — ადრე გვიან, CSS-ის შემდეგ იწყებდა ჩამოტვირთვას -->
+    <link rel="preload" href="../fonts/FiraGO-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../fonts/NotoSansGeorgian-VF-georgian.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../fonts/fa/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../fonts/fa/fa-brands-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -1242,7 +1265,7 @@
 
 <script src="../analytics.js"></script>
 <script src="../script.js"></script>
-<script src="../sanity-fetch.js"></script>
+<!-- sanity-fetch.js აქ არ არის: ბიბლიის გვერდზე არაფერს ითხოვდა, 143 KB კი ტექსტს აყოვნებდა -->
 <script src="../bible.js"></script>
 <script src="../bible-commentary.js"></script>
 

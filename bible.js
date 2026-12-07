@@ -150,12 +150,28 @@
     const key = 'local:' + version.id + '/' + book + '/' + chapter; // holybible-ის ნედლი თავისგან ცალკე
     if (!memo.has(key)) {
       const p = (async function () {
+        const url = LOCAL_DATA + version.id + '/' + book + '/' + chapter + '.json';
         const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
         const timer = ctrl && setTimeout(function () { ctrl.abort(); }, FETCH_TIMEOUT);
-        try {
-          const res = await fetch(LOCAL_DATA + version.id + '/' + book + '/' + chapter + '.json', ctrl ? { signal: ctrl.signal } : undefined);
+        const get = async function () {
+          const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
           if (!res.ok) throw new Error('bible ' + res.status);
-          const data = await res.json();
+          return res.json();
+        };
+        // pages/bible.html ამ თავს გვერდის თავშივე ითხოვს (efckBibleEarly) — თუ ის ჩავარდა, ჩვეულებრივად ვცდით
+        const early = window.efckBibleEarly;
+        if (early) window.efckBibleEarly = null;
+        try {
+          const data = early && early.url === url
+            ? await early.res.then(function (res) {
+              if (!res.ok) throw new Error('bible ' + res.status);
+              return res.json();
+            }).catch(function (err) {
+              // 404 და მსგავსი — სერვერმა უკვე უპასუხა, იგივეს თავიდან აღარ ვითხოვთ
+              if (/^bible \d/.test(err && err.message)) throw err;
+              return get();
+            })
+            : await get();
           return {
             books: BOOK_NAMES,
             chapters: PRINTED_CHAPTERS[book - 1],
@@ -1518,5 +1534,9 @@
 
   // განმარტებების ფენისთვის (bible-commentary.js)
   window.efckBible = { state: state, verseText: verseText, verseRef: verseRef, fetchChapter: fetchChapter };
-  init();
+  // init() — DOMContentLoaded-ზე, ანუ bible-commentary.js-ის შემდეგ: მაშინ efckBible.prepare უკვე არსებობს
+  // და load() ტექსტსა და განმარტებების ვორკერს ერთად, პარალელურად ითხოვს. ადრე პირველ ჩატვირთვაზე
+  // ვორკერს მხოლოდ ტექსტის მოსვლის შემდეგ ვეკითხებოდით — ორი მოთხოვნა რიგრიგობით.
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
