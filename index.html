@@ -167,9 +167,27 @@
                 };
                 tempImg.src = url;
             }
-            tryLoad();
+            // ქადაგების ფოტო (maxresdefault, ~130 KB) გვერდის ქვემოთაა — ბანერის ფოტოს არხს
+            // რომ არ ეცილებოდეს, მას მხოლოდ მაშინ ვითხოვთ, როცა ბლოკი ეკრანს ~1000px-ით მიუახლოვდება.
+            if ('IntersectionObserver' in window) {
+                const near = new IntersectionObserver(function (entries) {
+                    if (!entries.some(function (e) { return e.isIntersecting; })) return;
+                    near.disconnect();
+                    tryLoad();
+                }, { rootMargin: '1000px 0px' });
+                near.observe(el);
+            } else {
+                tryLoad();
+            }
         }
+        // მსახურებების ბარათების ფოტოები (~370 KB) იგივე მიზეზით — იხ. .lazy-cards ქვემოთ
+        document.documentElement.classList.add('lazy-cards');
     </script>
+    <style>
+        /* ბარათების ფოტოები (inline background-image) ეკრანის ქვემოთაა: სანამ ბლოკი ეკრანს არ
+           მიუახლოვდება (.is-near — სკრიპტი ბლოკის შემდეგ), ბრაუზერი მათ არ ითხოვს. დიზაინი იგივეა. */
+        .lazy-cards .floating-slider:not(.is-near) .card-item { background-image: none !important; }
+    </style>
     
 </head>
 <body>
@@ -360,7 +378,7 @@
         <video 
             id="sanity-video-element"
             data-src="https://res.cloudinary.com/dllgqmubd/video/upload/f_auto,q_auto,w_960,c_limit/v1782409668/EFCK_Building_Al_ai6s9q.mp4"
-            poster="https://res.cloudinary.com/dllgqmubd/video/upload/so_0,f_auto,q_auto,w_960/v1782409668/EFCK_Building_Al_ai6s9q.jpg"
+            data-poster="https://res.cloudinary.com/dllgqmubd/video/upload/so_0,f_auto,q_auto,w_960/v1782409668/EFCK_Building_Al_ai6s9q.jpg"
             autoplay
             loop
             muted
@@ -422,6 +440,20 @@
             </div>
         </div>
     </section>
+    <script>
+        // ბარათების ფოტოები — როცა ბლოკი ეკრანს ~1000px-ით მიუახლოვდება (იხ. .lazy-cards, <head>)
+        (function () {
+            var slider = document.querySelector('.floating-slider');
+            if (!slider) return;
+            if (!('IntersectionObserver' in window)) { slider.classList.add('is-near'); return; }
+            var near = new IntersectionObserver(function (entries) {
+                if (!entries[0].isIntersecting) return;
+                slider.classList.add('is-near');
+                near.disconnect();
+            }, { rootMargin: '1000px 0px' });
+            near.observe(slider);
+        })();
+    </script>
 
     <!-- ღია რეგისტრაციები — კონტენტს sanity-fetch.js ავსებს.
          აქტიური ღონისძიების გარეშე ლენტა დამალულია და ადგილს არ იკავებს. -->

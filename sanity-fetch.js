@@ -663,7 +663,7 @@ function updatePageContent() {
                     <video
                         id="sanity-video-element"
                         data-src="${escapeHtml(src)}"
-                        ${poster ? `poster="${escapeHtml(poster)}"` : ''}
+                        ${poster ? `data-poster="${escapeHtml(poster)}"` : ''}
                         autoplay
                         loop
                         muted

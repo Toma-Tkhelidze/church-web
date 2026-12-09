@@ -613,6 +613,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const observer = new IntersectionObserver(observerCallback, observerOptions);
         observer.observe(videoEl);
         videoEl.dataset.observed = 'true';
+
+        // პოსტერიც (პირველი კადრი, ~45 KB) data-poster-შია — ბლოკის ეკრანთან მიახლოებისას
+        // ჩნდება, რომ გვერდის გახსნისას ბანერის ფოტოს არ ეცილებოდეს. ვიდეოს დაწყებამდე ჩანს.
+        if (videoEl.dataset.poster && !videoEl.getAttribute('poster')) {
+            const setPoster = () => { videoEl.poster = videoEl.dataset.poster; };
+            const posterObserver = new IntersectionObserver(entries => {
+                if (!entries.some(e => e.isIntersecting)) return;
+                posterObserver.disconnect();
+                setPoster();
+            }, { rootMargin: '1000px 0px' });
+            posterObserver.observe(videoEl);
+        }
     };
 
     // Watch for current and future video elements in the building container
