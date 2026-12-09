@@ -853,6 +853,31 @@
             .bible-picker__cell:active { background: #343434; }
             .bible-picker__cell:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
             .bible-picker__cell.is-current { background: var(--gold); color: #111; }
+            /* წიგნების ჯგუფების ფერები — მხოლოდ ტელეფონის/პლანშეტის ამრჩევში (არა .is-wide);
+               ფერები თომას ნიმუშიდანაა (2026-12-09). ჯგუფს bible.js-ის bookGroup() ნიშნავს. */
+            .bible-picker:not(.is-wide) .bible-picker__cell[data-g]:not(.is-current) { color: var(--book-c); }
+            /* წიგნების სახელები ტელეფონზე — ჩვეულებრივი (არა მსხვილი, არა მთავრული) ასოებით,
+               როგორც თომას ნიმუშზე (2026-12-09); ღილაკების საერთო FiraGO-Medium + "case" აქ არ მოქმედებს
+               (style.css-ში button-ის შრიფტი !important-ითაა, ამიტომ აქაც) */
+            .bible-picker:not(.is-wide) .bible-picker__grid--books .bible-picker__cell {
+                font-family: 'Noto Sans Georgian', sans-serif !important;
+                font-weight: 400;
+                font-feature-settings: normal;
+                /* „ფილიმ“, „3 იოან“ ერთ ხაზზე უნდა დაეტიოს ვიწრო ტელეფონზეც (320px) */
+                font-size: min(16px, 3.9vw);
+                white-space: nowrap;
+                overflow-wrap: normal;
+            }
+            .bible-picker__cell[data-g="law"] { --book-c: #ccccff; }      /* დაბადება – რჯული */
+            .bible-picker__cell[data-g="history"] { --book-c: #ffcc99; }  /* ისუ ნავე – ესთერი */
+            .bible-picker__cell[data-g="wisdom"] { --book-c: #66ff99; }   /* იობი – ქებათა-ქება */
+            .bible-picker__cell[data-g="prophets"] { --book-c: #ff9fb4; } /* ესაია – დანიელი */
+            .bible-picker__cell[data-g="minor"] { --book-c: #ffff99; }    /* ოსია – მალაქია */
+            .bible-picker__cell[data-g="gospels"] { --book-c: #ff6600; }  /* მათე – იოანე */
+            .bible-picker__cell[data-g="acts"] { --book-c: #00ffff; }     /* საქმეები */
+            .bible-picker__cell[data-g="general"] { --book-c: #00ff00; }  /* იაკობი – იუდა */
+            .bible-picker__cell[data-g="paul"] { --book-c: #ffff00; }     /* რომაელები – ებრაელები */
+            .bible-picker__cell[data-g="rev"] { --book-c: #ff7c80; }      /* გამოცხადება */
             .bible-picker__msg { margin: 24px 16px; color: rgba(255, 255, 255, 0.6); text-align: center; }
 
             /* კომპიუტერი: იგივე ამრჩევი, უფრო ფართო სვეტით; წიგნები სრული სახელით

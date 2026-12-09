@@ -1152,6 +1152,20 @@
     if (el) body.scrollTop = Math.max(0, el.offsetTop - body.clientHeight / 2 + el.offsetHeight / 2);
   }
 
+  // წიგნების ჯგუფები ამრჩევში — ტელეფონზე თითო ჯგუფი თავისი ფერით (თომა, 2026-12-09;
+  // ფერები pages/bible.html-ში, .bible-picker__cell[data-g]). ნომრები საიტის რიგითაა:
+  // საქმეების (44) შემდეგ იაკობი–იუდა (45–51), მერე რომაელები–ებრაელები (52–65).
+  const BOOK_GROUPS = [
+    [5, 'law'], [17, 'history'], [22, 'wisdom'], [27, 'prophets'], [39, 'minor'],
+    [43, 'gospels'], [44, 'acts'], [51, 'general'], [65, 'paul'], [66, 'rev']
+  ];
+  function bookGroup(n, cell) {
+    for (let i = 0; i < BOOK_GROUPS.length; i++) {
+      if (n <= BOOK_GROUPS[i][0]) { cell.setAttribute('data-g', BOOK_GROUPS[i][1]); break; }
+    }
+    return cell;
+  }
+
   // ერთი უჯრა ბადეში; არჩეული (სადაც ახლა ხარ ან რაც აირჩიე) — ოქროსფერი
   function pickerCell(label, current, onPick, title) {
     const b = document.createElement('button');
@@ -1180,7 +1194,7 @@
       const grid = document.createElement('div');
       grid.className = 'bible-picker__grid bible-picker__grid--books';
       for (let n = g.from; n <= g.to && n <= state.books.length; n++) {
-        grid.appendChild(pickerCell(bookLabel(n), n === pick.book, function () {
+        grid.appendChild(bookGroup(n, pickerCell(bookLabel(n), n === pick.book, function () {
           // კომპიუტერზე მხოლოდ წიგნი ირჩევა (თომა) — 1-ლ თავზე გადადის, თავს/მუხლს
           // ზედა ზოლის ველები ირჩევს; იგივე წიგნი — უბრალოდ იხურება
           if (pick.bookOnly) {
@@ -1198,7 +1212,7 @@
           } else {
             showStep('chapter');
           }
-        }, state.books[n - 1]));
+        }, state.books[n - 1])));
       }
       body.appendChild(grid);
     });
