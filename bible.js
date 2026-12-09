@@ -1418,6 +1418,13 @@
 
     els.pickerBack.addEventListener('click', pickerBack);
     els.pickerGo.addEventListener('click', pickerGo);
+    // კომპიუტერზე (.is-wide) სიის გარეთ, ცარიელ ადგილზე დაჭერა სიას ხურავს (თომა, 2026-12-09):
+    // გვერდითა და ქვედა ცარიელი არე (თავად body) და ბადის ცარიელი უჯრები (თავად grid)
+    els.pickerBody.addEventListener('click', function (e) {
+      if (!els.picker.classList.contains('is-wide')) return;
+      const t = e.target;
+      if (t === els.pickerBody || (t.classList && t.classList.contains('bible-picker__grid'))) closePicker();
+    });
     // „იგ 19 : 14“-ის ნაწილზე დაჭერა იმ ნაბიჯზე გადაგიყვანს
     els.pickerCrumbs.forEach(function (c) {
       c.addEventListener('click', function () { showStep(c.getAttribute('data-step')); });
