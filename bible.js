@@ -194,12 +194,30 @@
     '14,18,19,16,14,20,28,13,28,39,40,29,25',
     '20,29,22,11,14,17,17,13,21,11,19,17,18,20,8,21,18,24,21,15,27,21'
   ];
-  const VERSE_COUNT_FIX = { 'sbs2013/26.24': 26 };
+  // გაერთიანებული მუხლები: თარგმანმა ორი მუხლი ერთად თარგმნა, მეორე ცარიელია
+  // (სბს–2013, ეზეკ. 24:26 ორივეს ტექსტს შეიცავს). ყველგან „26–27“ იწერება (თომა, 2026-12-09).
+  const MERGED_VERSES = { 'sbs2013/26.24': [26, 27] };
+  function mergedIn(version, book, chapter) {
+    return MERGED_VERSES[version.id + '/' + book + '.' + chapter] || null;
+  }
   function verseCount(version, book, chapter) {
-    const fix = VERSE_COUNT_FIX[version.id + '/' + book + '.' + chapter];
-    if (fix) return fix;
     const row = VERSE_COUNTS[book - 1];
-    return row ? Number(row.split(',')[chapter - 1]) || 0 : 0;
+    const n = row ? Number(row.split(',')[chapter - 1]) || 0 : 0;
+    const m = mergedIn(version, book, chapter);
+    return n && m ? n - (m[1] - m[0]) : n;
+  }
+
+  // მუხლების ნომრები წარწერებით: ცარიელი მუხლი წინასთან ერთიანდება („26–27“), როგორც renderVerses-ში
+  function verseItems(verses) {
+    const items = [];
+    verses.forEach(function (v) {
+      const last = items[items.length - 1];
+      if (v.text) items.push({ n: v.n, end: v.n });
+      else if (last && last.end === v.n - 1) last.end = v.n;
+    });
+    return items.map(function (it) {
+      return { n: it.n, label: it.end > it.n ? it.n + '–' + it.end : String(it.n) };
+    });
   }
 
   function chapterParts(version, book, chapter) {
@@ -454,8 +472,8 @@
 
   function fillVerses(verses) {
     const items = [{ value: '', label: 'მუხლი' }];
-    verses.forEach(function (v) {
-      if (v.text) items.push({ value: String(v.n), label: String(v.n) });
+    verseItems(verses).forEach(function (v) {
+      items.push({ value: String(v.n), label: v.label });
     });
     fill(els.verse, items, state.verse ? String(state.verse) : '');
     els.verse.disabled = items.length < 2;
@@ -467,12 +485,22 @@
   const HIGHLIGHT_MS = 5000;
   let fadeTimer = 0;
 
+  // გაერთიანებული მუხლის (data-ve) ელემენტი, რომლის შუაშიც n მოდის: 27 → „26–27“
+  function mergedVerseEl(n) {
+    return Array.prototype.find.call(els.text.querySelectorAll('.bible-verse[data-ve]'), function (p) {
+      return Number(p.id.slice(1)) < n && n <= Number(p.dataset.ve);
+    }) || null;
+  }
+
   function highlightVerse(n, scroll) {
     clearTimeout(fadeTimer);
     Array.prototype.forEach.call(els.text.querySelectorAll('.is-highlight, .is-marked'), function (el) {
       el.classList.remove('is-highlight');
       el.classList.remove('is-marked');
     });
+    // გაერთიანებული მუხლის მეორე ნომერი (2013: ეზეკ. 24:27) — „26–27“ გამოიყოფა
+    const own = n && mergedVerseEl(n);
+    if (own) n = Number(own.id.slice(1));
     state.verse = n || null;
     els.verse.value = state.verse ? String(state.verse) : '';
     if (!state.verse) return;
@@ -1064,7 +1092,9 @@
     els.mVersion.textContent = state.version.code;
     els.mVersion.setAttribute('aria-label', 'თარგმანი: ' + state.version.short);
     els.mBook.textContent = state.books.length ? barName(state.book) : 'ბიბლია';
-    els.mCv.textContent = state.books.length ? state.chapter + (barVerse ? ':' + barVerse : '') : '';
+    const barEl = barVerse && els.text.querySelector('#v' + barVerse);
+    const barLabel = barEl && barEl.dataset.ve ? barVerse + '–' + barEl.dataset.ve : barVerse;
+    els.mCv.textContent = state.books.length ? state.chapter + (barVerse ? ':' + barLabel : '') : '';
     els.mRef.setAttribute('aria-label', 'წიგნის, თავისა და მუხლის არჩევა. ახლა: '
       + (state.books[state.book - 1] || '') + ' ' + els.mCv.textContent);
     Array.prototype.forEach.call(els.versionPop.children, function (b) {
@@ -1301,8 +1331,10 @@
   function renderNums(body, nums, current, onPick, kind) {
     const grid = document.createElement('div');
     grid.className = 'bible-picker__grid bible-picker__grid--' + kind;
-    nums.forEach(function (n) {
-      grid.appendChild(pickerCell(String(n), n === current, function () { onPick(n); }));
+    // nums — რიცხვები ან { n, label } („26–27“ გაერთიანებული მუხლისთვის)
+    nums.forEach(function (x) {
+      const n = typeof x === 'number' ? x : x.n;
+      grid.appendChild(pickerCell(typeof x === 'number' ? String(x) : x.label, n === current, function () { onPick(n); }));
     });
     body.appendChild(grid);
     centerIn(body, grid.querySelector('.is-current'));
@@ -1369,12 +1401,15 @@
     // მუხლების ციფრები მაშინვე, ცხრილიდან; თავი კი ფონზე იტვირთება, რომ მუხლის არჩევისას მზად იყოს
     const known = verseCount(state.version, pick.book, pick.chapter);
     if (known) {
-      renderNums(body, Array.from({ length: known }, function (_, i) { return i + 1; }), pick.verse, pickVerse, 'verses');
+      const m = mergedIn(state.version, pick.book, pick.chapter);
+      renderNums(body, Array.from({ length: known }, function (_, i) {
+        return m && i + 1 === m[0] ? { n: m[0], label: m[0] + '–' + m[1] } : i + 1;
+      }), pick.verse, pickVerse, 'verses');
       fetchChapter(state.version, pick.book, pick.chapter).catch(function () {});
       return;
     }
     pickerFetch(seq, body, pick.book, pick.chapter, function (data) {
-      const nums = data.verses.filter(function (v) { return v.text; }).map(function (v) { return v.n; });
+      const nums = verseItems(data.verses);
       if (!nums.length) {
         pickerMsg(body, 'ამ თარგმანში ეს თავი არ არის — აირჩიე სხვა თარგმანი.');
         return;
