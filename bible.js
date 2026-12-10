@@ -492,8 +492,7 @@
     }) || null;
   }
 
-  // fresh — თავი ახლახან დაიხატა და სათაურები შეიძლება ჯერ ჩაემატოს (იხ. jumpTo)
-  function highlightVerse(n, scroll, fresh) {
+  function highlightVerse(n, scroll) {
     clearTimeout(fadeTimer);
     Array.prototype.forEach.call(els.text.querySelectorAll('.is-highlight, .is-marked'), function (el) {
       el.classList.remove('is-highlight');
@@ -514,36 +513,15 @@
     }, HIGHLIGHT_MS);
     if (!scroll) return;
     if (isWide()) {
-      if (!fresh) {
-        cancelJump();
-        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        return;
-      }
-      // იგივე ადგილი, რაც scrollIntoView-ს center-ზე: შუა, ჰედერის scroll-padding-ის გათვალისწინებით
-      jumpTo(function () {
-        const r = el.getBoundingClientRect();
-        const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-        const max = document.documentElement.scrollHeight - window.innerHeight;
-        const top = r.top + window.scrollY + r.height / 2 - (window.innerHeight + pad) / 2;
-        return Math.max(0, Math.min(max, top));
-      });
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
       return;
     }
     // ტელეფონზე მუხლი ზედა ზოლის ქვეშ დგება — ზოლშიც ზუსტად ის ჩანს.
     // პლანშეტზე ზემოთ ასვლისას საიტის ჰედერიც ბრუნდება და ადგილს იკავებს.
-    let guess = null;
-    jumpTo(function (moved) {
-      const top = el.getBoundingClientRect().top + window.scrollY
-        - (els.mbar ? els.mbar.offsetHeight : 0) - 12;
-      if (guess === null) guess = top < window.scrollY;
-      let header = false;
-      if (window.innerWidth >= 768) {
-        // გადასვლამდე მიმართულებით ვხვდებით, მერე ჰედერი უკვე თავის ადგილზეა
-        const h = document.querySelector('.main-header');
-        header = moved ? !!h && !h.classList.contains('header-hidden') : guess;
-      }
-      return Math.max(0, top - (header ? TABLET_HEADER : 0));
-    });
+    let target = el.getBoundingClientRect().top + window.scrollY
+      - (els.mbar ? els.mbar.offsetHeight : 0) - 12;
+    if (target < window.scrollY && window.innerWidth >= 768) target -= TABLET_HEADER;
+    window.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
   }
 
   // ტელეფონზე ზედა ზოლი ეკრანის თავშია (საიტის ჰედერი იქ არ ჩანს),
@@ -561,51 +539,10 @@
   // 2026-12-01). ნელ (smooth) სქროლს ტელეფონის ბრაუზერი წყვეტდა — ახალი თავის ტექსტი და
   // განმარტებების სათაურები სწორედ მაშინ ჩნდება და გვერდის სიმაღლე იცვლება. ამიტომ
   // ტელეფონზე მყისიერად ხტება და ცოტა ხანში კიდევ ერთხელ ამოწმებს, თუ მკითხველს თავად არ დაუსქროლავს.
-  // არჩეულ მუხლზე გადასვლაც ასეა (2026-12-10): მისი ადგილი განმარტებების სათაურების ჩასმამდე
-  // ითვლებოდა და ეკრანი ადრე ჩერდებოდა (ფს. 119:100 — 627px-ით). ამიტომ სანამ მკითხველი ეკრანს
-  // არ შეეხება, ტექსტის სიმაღლის ყოველ ცვლილებაზე (სათაურები, შრიფტი) ადგილს თავიდან ვითვლით.
-  const JUMP_WATCH = 4000;
   let jumpTimers = [];
-  let jumpWatch = [];
   function cancelJump() {
     jumpTimers.forEach(clearTimeout);
     jumpTimers = [];
-    jumpWatch.forEach(function (w) { w.disconnect(); });
-    jumpWatch = [];
-  }
-
-  // getTop(moved) — სად უნდა დადგეს ეკრანი; ყოველ შემოწმებაზე თავიდან ითვლება.
-  // moved — ეკრანი უკვე გადავიდა და საიტის ჰედერმაც (script.js) ეს გაიგო
-  function jumpTo(getTop) {
-    cancelJump();
-    let moved = false;
-    const fix = function () {
-      const top = getTop(moved);
-      if (Math.abs(window.scrollY - top) > 2) window.scrollTo({ top: top, behavior: 'instant' });
-    };
-    fix();
-    [120, 450].forEach(function (ms) { jumpTimers.push(setTimeout(fix, ms)); });
-    if (window.ResizeObserver) {
-      const size = new ResizeObserver(fix);
-      size.observe(root);
-      jumpWatch.push(size);
-    }
-    // პლანშეტზე საიტის ჰედერი გადასვლის შემდეგ ჩნდება ან იმალება — ზოლი მასთან ერთად იწევს
-    const header = document.querySelector('.main-header');
-    if (header && window.innerWidth >= 768) {
-      const bar = new MutationObserver(function () {
-        fix();
-        jumpTimers.push(setTimeout(scheduleTrack, 350)); // ზოლის მოძრაობის (0.3 წმ) შემდეგ
-      });
-      bar.observe(header, { attributes: true, attributeFilter: ['class'] });
-      jumpWatch.push(bar);
-      const onMove = function () {
-        jumpTimers.push(setTimeout(function () { moved = true; fix(); }, 0));
-      };
-      window.addEventListener('scroll', onMove, { passive: true, once: true });
-      jumpWatch.push({ disconnect: function () { window.removeEventListener('scroll', onMove); } });
-    }
-    jumpTimers.push(setTimeout(cancelJump, JUMP_WATCH));
   }
 
   function scrollToReader() {
@@ -615,9 +552,16 @@
       window.scrollTo({ top: top, behavior: 'smooth' });
       return;
     }
-    jumpTo(readerTop);
+    cancelJump();
+    const jump = function () { window.scrollTo({ top: readerTop(), behavior: 'instant' }); };
+    jump();
+    [120, 450].forEach(function (ms) {
+      jumpTimers.push(setTimeout(function () {
+        if (Math.abs(window.scrollY - readerTop()) > 2) jump();
+      }, ms));
+    });
   }
-  ['touchstart', 'wheel', 'pointerdown', 'keydown'].forEach(function (t) { window.addEventListener(t, cancelJump, { passive: true }); });
+  ['touchstart', 'wheel'].forEach(function (t) { window.addEventListener(t, cancelJump, { passive: true }); });
 
   /* ბიბლია ყველა ეკრანზე ერთ სვეტადაა (2026-12-01-მდე კომპიუტერზე ორგვერდიანი
      „გაშლილი წიგნი“ იყო ფურცვლით — განმარტების ბოქსისთვის ერთი სვეტი აირჩია თომამ). */
@@ -669,7 +613,6 @@
   async function load(opts) {
     opts = opts || {};
     const seq = ++loadSeq;
-    cancelJump(); // ძველი თავის მუხლს აღარ მივყვებით
     root.classList.add('is-loading');
     els.version.value = state.version.id;
 
@@ -740,7 +683,7 @@
     }
     updateNav();
     fillVerses(data.verses);
-    if (state.verse) highlightVerse(state.verse, true, true);
+    if (state.verse) highlightVerse(state.verse, true);
     savePosition();
     syncDropdowns();
     barVerse = state.verse || null;
@@ -1239,18 +1182,6 @@
     return !!els.picker && !els.picker.hidden;
   }
 
-  // ამრჩევი history.back()-ით იხურება და ბრაუზერი ამ დროს ეკრანს თავისით აბრუნებდა იქ, სადაც
-  // გახსნამდე იყავი — უკვე არჩეულ მუხლზე გადასვლის შემდეგ (2026-12-10). ამრჩევის დროს ეს
-  // გამორთულია; მერე ისევ ირთვება, რომ სხვა გვერდიდან დაბრუნებისას კითხვის ადგილი არ დაიკარგოს.
-  const RESTORE_DELAY = 1000;
-  let restoreTimer = 0;
-  function browserRestore(on) {
-    clearTimeout(restoreTimer);
-    if (!('scrollRestoration' in history)) return;
-    if (on) restoreTimer = setTimeout(function () { history.scrollRestoration = 'auto'; }, RESTORE_DELAY);
-    else history.scrollRestoration = 'manual';
-  }
-
   // opener — ღილაკი, რომელმაც გახსნა (ტელეფონზე ზოლის „წიგნი თავი:მუხლი",
   // კომპიუტერზე წიგნის ველი); დახურვისას ფოკუსი მას უბრუნდება
   function openPicker(opener) {
@@ -1265,7 +1196,6 @@
     els.picker.classList.toggle('is-wide', pick.bookOnly);
     pick.opener.setAttribute('aria-expanded', 'true');
     // ტელეფონის „უკან" ამრჩევს ხურავს და არა ბიბლიის გვერდს
-    browserRestore(false); // pushState-მდე: პარამეტრი იმ ჩანაწერს ეკუთვნის, რომელსაც ვუბრუნდებით
     try {
       history.pushState({ biblePicker: true }, '', location.href);
       pick.pushed = true;
@@ -1294,7 +1224,6 @@
     pick.after = null;
     pick.seq++;
     els.picker.hidden = true;
-    browserRestore(true);
     const opener = pick.opener || els.mRef;
     opener.setAttribute('aria-expanded', 'false');
     if (then) then();
