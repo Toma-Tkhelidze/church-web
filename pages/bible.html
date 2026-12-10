@@ -853,16 +853,18 @@
             .bible-picker__cell:active { background: #343434; }
             .bible-picker__cell:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
             .bible-picker__cell.is-current { background: var(--gold); color: #111; }
-            /* წიგნების ჯგუფების ფერები — მხოლოდ ტელეფონის/პლანშეტის ამრჩევში (არა .is-wide);
+            /* წიგნების ჯგუფების ფერები — ტელეფონზეც და კომპიუტერზეც (თომა, 2026-12-10);
                ფერები თომას ნიმუშიდანაა (2026-12-09). ჯგუფს bible.js-ის bookGroup() ნიშნავს. */
-            .bible-picker:not(.is-wide) .bible-picker__cell[data-g]:not(.is-current) { color: var(--book-c); }
-            /* წიგნების სახელები ტელეფონზე — ჩვეულებრივი (არა მსხვილი, არა მთავრული) ასოებით,
-               როგორც თომას ნიმუშზე (2026-12-09); ღილაკების საერთო FiraGO-Medium + "case" აქ არ მოქმედებს
+            .bible-picker__cell[data-g]:not(.is-current) { color: var(--book-c); }
+            /* წიგნების სახელები — ჩვეულებრივი (არა მსხვილი, არა მთავრული) ასოებით,
+               როგორც თომას ნიმუშზე (ტელეფონი 2026-12-09, კომპიუტერი 2026-12-10); ღილაკების საერთო FiraGO-Medium + "case" აქ არ მოქმედებს
                (style.css-ში button-ის შრიფტი !important-ითაა, ამიტომ აქაც) */
-            .bible-picker:not(.is-wide) .bible-picker__grid--books .bible-picker__cell {
+            .bible-picker__grid--books .bible-picker__cell {
                 font-family: 'Noto Sans Georgian', sans-serif !important;
                 font-weight: 400;
                 font-feature-settings: normal;
+            }
+            .bible-picker:not(.is-wide) .bible-picker__grid--books .bible-picker__cell {
                 /* „ფილიმ“, „3 იოან“ ერთ ხაზზე უნდა დაეტიოს ვიწრო ტელეფონზეც (320px) */
                 font-size: min(16px, 3.9vw);
                 white-space: nowrap;
