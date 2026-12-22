@@ -761,7 +761,9 @@
   function stepChapter(delta, opts) {
     state.verse = null;
     const next = state.chapter + delta;
-    if (next >= 1 && next <= state.chapters) {
+    // state.chapters ჩატვირთვამდე წინა წიგნისაა — სწრაფად ორჯერ დაჭერისას წიგნს ახტებოდა.
+    const count = PRINTED_CHAPTERS[state.book - 1] || state.chapters;
+    if (next >= 1 && next <= count) {
       state.chapter = next;
     } else {
       const book = state.book + delta;
@@ -1605,8 +1607,9 @@
     });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
-      if (pickerOpen()) closePicker();
-      else if (openPop) closePops(true);
+      // preventDefault — ნიშანი bible-commentary.js-ს: ეს Escape უკვე გამოყენებულია
+      if (pickerOpen()) { e.preventDefault(); closePicker(); }
+      else if (openPop) { e.preventDefault(); closePops(true); }
     });
 
     els.pickerBack.addEventListener('click', pickerBack);

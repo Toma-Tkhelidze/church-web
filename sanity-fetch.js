@@ -8,7 +8,8 @@ const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 
 function getYouTubeId(url) {
   if (!url) return null;
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+  // live/ — პირდაპირი ეთერის ბმული, shorts/ — მოკლე ვიდეო.
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|live\/|shorts\/|watch\?v=|\&v=)([^#\&\?]*).*/;
   const match = url.match(regExp);
   return (match && YOUTUBE_ID.test(match[2])) ? match[2] : null;
 }
@@ -16,11 +17,8 @@ function getYouTubeId(url) {
 function getVideoDetails(url) {
   if (!url) return null;
   // YouTube
-  const ytRegExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
-  const ytMatch = url.match(ytRegExp);
-  if (ytMatch && YOUTUBE_ID.test(ytMatch[2])) {
-    return { platform: 'youtube', id: ytMatch[2] };
-  }
+  const ytId = getYouTubeId(url);
+  if (ytId) return { platform: 'youtube', id: ytId };
   // Vimeo
   const vimeoRegExp = /vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/([^\/]*)\/videos\/|album\/(\d+)\/video\/|video\/|)(\d+)(?:$|\/|\?)/;
   const vimeoMatch = url.match(vimeoRegExp);
@@ -627,8 +625,14 @@ function updatePageContent() {
   const url =`https://${PROJECT_ID}.apicdn.sanity.io/${API_VERSION}/data/query/${DATASET}?query=${encodeURIComponent(groqQuery)}`;
 
   fetch(url)
-    .then(response => response.json())
+    // შეცდომის პასუხიც (ლიმიტი, სერვერის ხარვეზი) JSON-ია — შეუმოწმებლად
+    // გვერდი ცარიელი რჩებოდა, სათადარიგო შეტყობინების გარეშე.
+    .then(response => {
+      if (!response.ok) throw new Error('Sanity: HTTP ' + response.status);
+      return response.json();
+    })
     .then(async data => {
+      if (!data || !data.result) throw new Error('Sanity: პასუხში შედეგი არ არის');
       if (data && data.result) {
         const { siteContent, events, sermons, familyGroups, teamMembers } = data.result;
 
@@ -1160,7 +1164,7 @@ const BIBLE_BOOKS = [
 const BIBLE_BOOK_NAMES = [
   ['დაბადება', ['დაბადება', 'დაბ']], ['გამოსვლა', ['გამოსვლა', 'გამ']],
   ['ლევიანნი', ['ლევიანნი', 'ლევიანები', 'ლევ']], ['რიცხვნი', ['რიცხვნი', 'რიცხვთა', 'რიცხ']],
-  ['მეორე რჯული', ['მეორე რჯული', 'მეორე რჯულ', '2 რჯული', '2 რჯულ', 'რჯული', 'რჯ']],
+  ['მეორე რჯული', ['მეორე რჯული', 'მეორე რჯულ', '2 რჯული', '2 რჯულ', 'რჯული', 'რჯ', '2 სჯული', '2 სჯულ', 'სჯული']],
   ['იესო ნავეს ძე', ['იესო ნავეს ძე', 'იესო ნავე', 'ისუ ნავე', 'ისუ']],
   ['მსაჯული', ['მსაჯულთა', 'მსაჯულნი', 'მსაჯული', 'მსაჯ']], ['რუთი', ['რუთი', 'რუთ']],
   ['1 მეფეთა', ['1 სამუელი', '1 სამ', '1 მეფეთა', '1 მეფ']], ['2 მეფეთა', ['2 სამუელი', '2 სამ', '2 მეფეთა', '2 მეფ']],
@@ -1197,7 +1201,7 @@ const BIBLE_BOOK_NAMES = [
   ['1 ტიმოთეს მიმართ', ['1 ტიმოთე', '1 ტიმ']], ['2 ტიმოთეს მიმართ', ['2 ტიმოთე', '2 ტიმ']],
   ['ტიტეს მიმართ', ['ტიტე', 'ტიტ']], ['ფილიმონის მიმართ', ['ფილიმონი', 'ფილიმ', 'ფლმ']],
   ['ებრაელთა მიმართ', ['ებრაელთა', 'ებრაელებს', 'ებრ']],
-  ['გამოცხადება', ['გამოცხადება', 'გამოცხ', 'აპოკალიფსი']]
+  ['გამოცხადება', ['გამოცხადება', 'იოანეს გამოცხადება', 'გამოცხ', 'აპოკალიფსი']]
 ];
 
 // [ნომერი, ფორმები] — ნომერი BIBLE_BOOKS-დან. სახელი სიაში თუ არ არის
@@ -1220,13 +1224,16 @@ function parseBibleRef(ref) {
     .replace(/\./g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  // ბოლოში თავი და მუხლი: „22:1", „3,16", „8:28-30", „119"
-  const m = s.match(/(\d+)\s*[:,]\s*(\d+)(?:\s*[-–—]\s*\d+)?\s*$/) || s.match(/(\d+)\s*$/);
+  // წიგნი (შეიძლება ნომრით), მერე პირველივე თავი და მუხლი: „22:1", „3,16", „119".
+  // რთულ მითითებაში („5:8, 12", „5:3-4, 8", „5:8-6:2") ბმული პირველ მუხლზე მიდის.
+  const m = s.match(/^((?:[1-4]\s*)?[^\d]+?)\s*(\d+)(?:\s*[:,]\s*(\d+))?(.*)$/);
   if (!m) return null;
-  const chapter = Number(m[1]);
-  const verse = m[2] ? Number(m[2]) : null;
-  const name = s.slice(0, m.index).trim();
+  const chapter = Number(m[2]);
+  const verse = m[3] ? Number(m[3]) : null;
+  const name = m[1].trim();
   if (!name || !chapter) return null;
+  // „იოანეს 1 წერილი 3:16" — რიცხვი აქ წიგნისაა და არა თავის; ბმული არ გვინდა.
+  if (!verse && /^\s*[ა-ჰ]/.test(m[4])) return null;
 
   let best = null;
   BIBLE_BOOK_ALIASES.forEach(pair => {

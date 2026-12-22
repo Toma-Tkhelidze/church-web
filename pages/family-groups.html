@@ -1379,7 +1379,10 @@
         // კლავიატურით გახსნისას ფოკუსი ფანჯარაში გადადის, დახურვისას კი
         // იმავე ბარათის ღილაკს უბრუნდება — გვერდის თავში აღარ „იკარგება“.
         let lastTrigger = null;
+        let joinCloseTimer = 0; // წარმატების შემდეგ თვითდახურვა; ხელით დახურვისას უქმდება
+        let openCount = 0;      // მერამდენე გახსნაა — გაგზავნის პასუხი თავის ფანჯარას რომ ეხებოდეს
         const closeGroupModal = () => {
+            clearTimeout(joinCloseTimer);
             modal.classList.remove("modal-active");
             if (typeof window.unlockBodyScroll === "function") window.unlockBodyScroll();
             if (lastTrigger) {
@@ -1401,6 +1404,7 @@
                 const data = window.groupsData[id];
 
                 if (data) {
+                    openCount++;
                     currentLeaderName = data.formLeader || data.leader;
                     mTitle.textContent = data.title;
                     mImage.innerHTML = window.familyGroupMap(data.title);
@@ -1475,6 +1479,8 @@
             if (submitBtn.disabled) return;
             submitBtn.disabled = true;
 
+            const sentFrom = openCount;
+            const sentGroup = mTitle.textContent;
             const formData = new FormData();
             formData.append('entry.1880814093', hiddenLeaderInput.value);
             formData.append('entry.1959320102', document.getElementById("regName").value);
@@ -1487,17 +1493,16 @@
                 mode: 'no-cors'
             })
                 .then(() => {
+                    submitBtn.disabled = false;
+                    if (window.efcTrack) efcTrack('group_join', { group: sentGroup });
+                    // გაგზავნისას ფანჯარა დახურეს (და იქნებ სხვა ჯგუფი გახსნეს) — მას არ ვეხებით.
+                    if (sentFrom !== openCount || !modal.classList.contains("modal-active")) return;
+
                     registerFormBlock.style.display = "none";
                     successToast.style.display = "block";
-                    if (window.efcTrack) efcTrack('group_join', { group: mTitle.textContent });
-
-                    setTimeout(() => {
-                        closeGroupModal();
-                        regForm.reset();
-                        successToast.style.display = "none";
-                        defaultActions.style.display = "flex";
-                        submitBtn.disabled = false;
-                    }, 2500);
+                    // ველებს და შეტყობინებას შემდეგი გახსნა ასუფთავებს.
+                    clearTimeout(joinCloseTimer);
+                    joinCloseTimer = setTimeout(closeGroupModal, 2500);
                 })
                 .catch(err => {
                     console.error('შეცდომა გაგზავნისას:', err);

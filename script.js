@@ -248,8 +248,19 @@ document.addEventListener('DOMContentLoaded', () => {
             kick();
         }
 
+        // გადათრევის ბოლოს ბრაუზერი დაჭერასაც აგზავნის — ბმულს ის არ უნდა ხსნიდეს.
+        // detail 0 — კლავიატურით (Enter) გახსნა, მას არ ვეხებით.
+        let dragMoved = false;
+        container.addEventListener('click', (e) => {
+            if (!dragMoved || e.detail === 0) return;
+            dragMoved = false;
+            e.preventDefault();
+            e.stopPropagation();
+        }, true);
+
         // მაუსის დაჭერა
         container.addEventListener('mousedown', (e) => {
+            dragMoved = false;
             if (Date.now() - lastTouchTime < 500) return;
             if (e.target.closest('.slider-arrow')) return;
             if (!e.target.closest('.slider-track')) return; // სქროლვა მხოლოდ სლაიდერის შიგთავსზე
@@ -265,6 +276,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const { itemWidth } = getItemMetrics();
             const diff = e.clientX - startX;
+            if (Math.abs(diff) > 5) dragMoved = true;
 
             if (diff > DRAG_THRESHOLD) {
                 targetX = storedX + itemWidth;

@@ -622,6 +622,23 @@ let coverUrl = '';
       });
   }
 
+  // სანამ ფაილის მეტამონაცემები არ მოსულა, currentTime-ს ვერ ვცვლით —
+  // არჩეულ ადგილს pendingSeek-ში ვინახავთ და დაკვრა იქიდან იწყება.
+  function position() {
+    return sound.readyState < 1 ? pendingSeek : sound.currentTime;
+  }
+
+  function seekTo(t) {
+    const total = duration();
+    const at = Math.max(0, total ? Math.min(total, t) : t);
+    if (sound.readyState < 1) {
+      pendingSeek = at;
+      paintProgress();
+    } else {
+      sound.currentTime = at;
+    }
+  }
+
   // ლენტის ხანგრძლივობა სარეზერვოა: ბრაუზერისას ყოველთვის არ ვენდობით.
   function duration() {
     if (isFinite(sound.duration) && sound.duration > 0) return sound.duration;
@@ -643,7 +660,7 @@ let coverUrl = '';
 
   function paintProgress() {
     const total = duration();
-    const at = sound.currentTime;
+    const at = position();
     const pct = total ? (at / total) * 100 : 0;
     el.fill.style.width = pct + '%';
     el.dot.style.left = pct + '%';
@@ -680,9 +697,7 @@ let coverUrl = '';
   document.querySelectorAll('#audioPanel [data-skip]').forEach(btn => {
     btn.addEventListener('click', () => {
       if (!current) return;
-      const by = Number(btn.getAttribute('data-skip'));
-      const max = duration() || sound.currentTime + by;
-      sound.currentTime = Math.max(0, Math.min(max, sound.currentTime + by));
+      seekTo(position() + Number(btn.getAttribute('data-skip')));
     });
   });
 
@@ -752,14 +767,14 @@ let coverUrl = '';
     const total = duration();
     if (!total) return;
     const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    sound.currentTime = ratio * total;
+    seekTo(ratio * total);
   }
 
   el.bar.addEventListener('click', seekFromEvent);
   el.bar.addEventListener('keydown', e => {
     if (!duration()) return;
-    if (e.key === 'ArrowRight') { sound.currentTime += 15; e.preventDefault(); }
-    if (e.key === 'ArrowLeft') { sound.currentTime -= 15; e.preventDefault(); }
+    if (e.key === 'ArrowRight') { seekTo(position() + 15); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { seekTo(position() - 15); e.preventDefault(); }
   });
 
   sound.addEventListener('timeupdate', paintProgress);

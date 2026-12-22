@@ -277,6 +277,9 @@
     const s = B.state;
     return s.book === 19 ? 'ფსალმუნი ' + s.chapter : (s.books[s.book - 1] || '') + ', თავი ' + s.chapter;
   }
+  let failed = false; // ამ თავის განმარტებები ვერ ჩაიტვირთა
+  const FAIL = '<p class="bc-empty">განმარტებები ვერ ჩაიტვირთა. შეამოწმე ინტერნეტი და სცადე თავიდან.</p>'
+    + '<button type="button" class="bc-more" data-retry>სცადე თავიდან</button>';
   function render(resetScroll) {
     if (mode !== 'verse') { renderMaterials(resetScroll); return; }
     renderTok++;
@@ -293,7 +296,7 @@
       els.title.textContent = chapterName();
       els.prev.disabled = true;
       els.next.disabled = !n;
-      els.pbody.innerHTML = '<div class="bc-pick"><i class="fa-solid fa-book-open" aria-hidden="true"></i><p class="bc-pick__t">აირჩიე მუხლი</p>'
+      els.pbody.innerHTML = failed ? FAIL : '<div class="bc-pick"><i class="fa-solid fa-book-open" aria-hidden="true"></i><p class="bc-pick__t">აირჩიე მუხლი</p>'
         + '<p class="bc-empty">დააჭირე მუხლს — აქ მისი განმარტება გამოჩნდება.'
         + (n == null ? '' : n ? ' ამ თავში ' + n + ' მუხლს აქვს განმარტება — ისინი ' + markHint() + '.' : ' ამ თავს ცალკე განმარტება არ აქვს.') + '</p></div>';
       if (resetScroll) els.pbody.scrollTop = 0;
@@ -307,7 +310,7 @@
     els.next.disabled = !order.some(x => x > v);
     if (!ch) {
       els.tabs.innerHTML = '';
-      els.pbody.innerHTML = '<p class="bc-empty">განმარტებები იტვირთება…</p>';
+      els.pbody.innerHTML = failed ? FAIL : '<p class="bc-empty">განმარტებები იტვირთება…</p>';
       return;
     }
     const s = itemsFor(v);
@@ -704,6 +707,14 @@
   syncEnabled();
 
   /* ===== თავის ჩატვირთვა ===== */
+  // განმარტებები ვერ ჩაიტვირთა — ღილაკით, მუხლზე დაჭერით ან ინტერნეტის დაბრუნებისას თავიდან ვცდით
+  function retryChapter() {
+    if (!failed || !enabled()) return;
+    if (verse != null) pending = null; // მას შემდეგ მუხლი უკვე აირჩიეს
+    onChapter({ book: cur.book, chapter: cur.chapter });
+    if (open && mode === 'verse') render(false);
+  }
+  window.addEventListener('online', retryChapter);
   async function onChapter(d) {
     syncEnabled();
     if (!enabled()) {
@@ -714,6 +725,7 @@
     }
     const same = d.book === cur.book && d.chapter === cur.chapter;
     cur.book = d.book; cur.chapter = d.chapter;
+    failed = false;
     if (!same) {
       // ბოქსი ღია რჩება: ძველი თავის განმარტება ქრება, ბოქსი ახალ მუხლზე დაჭერას ელოდება.
       // წიგნის შესავალი ახალ წიგნს/თავს აჩვენებს; რუკები და მასალები ადგილზე რჩება.
@@ -726,7 +738,12 @@
       const [data, figs] = await Promise.all([getChapter(d.book, d.chapter), getJSON('figures').catch(() => ({ figures: [] })), abbrReady]);
       if (d.book !== cur.book || d.chapter !== cur.chapter) return;
       cur.ch = buildChapter(data, figs.figures, d.chapter);
-    } catch (e) { return; }
+    } catch (e) {
+      if (d.book !== cur.book || d.chapter !== cur.chapter || cur.ch) return;
+      failed = true;
+      if (open && mode === 'verse') render(false);
+      return;
+    }
     decorate();
     syncIntro();
     if (!open) return;
@@ -760,8 +777,9 @@
     const v = Number(p.id.slice(1));
     if (open && mode === 'verse' && v === verse) { closePanel(); return; }
     // დახურული ბოქსი მხოლოდ იმ მუხლზე იხსნება, რომელსაც განმარტება აქვს
-    if (!open && !hasAny(v)) return;
+    if (!open && !hasAny(v)) { retryChapter(); return; }
     openPanel(v);
+    retryChapter();
   });
   els.text.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -835,6 +853,7 @@
   els.pbody.addEventListener('click', e => {
     const r = e.target.closest('[data-ref]');
     if (r) { openPop(r); return; }
+    if (e.target.closest('[data-retry]')) { retryChapter(); return; }
     if (e.target.closest('[data-popclose]')) { const f = popFor; closePop(); if (f) f.focus(); return; }
     const t = e.target.closest('[data-go],[data-sel],[data-fig],[data-more],[data-tabgo]');
     if (!t) return;
@@ -866,7 +885,7 @@
   function closeFig() { els.lightbox.hidden = true; els.lbImg.removeAttribute('src'); }
   els.lightbox.addEventListener('click', e => { if (e.target === els.lightbox || e.target.closest('[data-close]')) closeFig(); });
   document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape') return;
+    if (e.key !== 'Escape' || e.defaultPrevented) return; // ამრჩევი ან მენიუ უკვე დაიხურა (bible.js)
     if (!els.lightbox.hidden) closeFig();
     else if (els.copySheet && !els.copySheet.hidden) return;
     else closePanel();

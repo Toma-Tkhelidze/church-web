@@ -180,6 +180,13 @@
 
   function play() {
     if (!track) return;
+    // შეცდომის შემდეგ play() ფაილს თავიდან არ ითხოვს — ხელახლა ვაბამთ იმავე წამიდან.
+    if (els.audio.error) {
+      resumeAt = els.audio.currentTime || resumeAt;
+      els.audio.src = track.src;
+      els.audio.playbackRate = Number(els.rate.dataset.rate) || 1;
+      setStatus('');
+    }
     const p = els.audio.play();
     if (p && p.catch) p.catch(function (err) {
       if (err && err.name !== 'AbortError') renderPlayer();
