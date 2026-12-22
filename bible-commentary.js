@@ -843,9 +843,14 @@
     } catch (err) { html = '<p class="bc-empty">ტექსტი ვერ ჩაიტვირთა — „გადასვლით“ ნახავ.</p>'; }
     if (pop !== mine) return;
     pop.querySelector('.bc-pop__text').innerHTML = html;
-    // ბოქსის ქვედა კიდეს არ გასცდეს: საჭიროებისას ჩამოვფურცლავთ
+    // ბოქსის ქვედა კიდეს არ გასცდეს: საჭიროებისას ჩამოვფურცლავთ — მაგრამ მხოლოდ იქამდე, სანამ
+    // ფანჯრის სათაური ზედა კიდესთან მივა. დიდ შრიფტზე ფანჯარა ბოქსზე მაღალია და უამისოდ
+    // პირდაპირ ბოლო მუხლზე ხტებოდა (თომა, 2026-12-22).
     const pr = pop.getBoundingClientRect(), br = els.pbody.getBoundingClientRect();
-    if (pr.bottom > br.bottom) els.pbody.scrollTop += pr.bottom - br.bottom + 12;
+    const by = Math.min(pr.bottom - br.bottom + 12, pr.top - br.top - 8);
+    // „A+“ ბოქსს zoom-ით ადიდებს: rect ეკრანის პიქსელებშია, scrollTop — ბოქსისაში
+    const zoom = br.height / els.pbody.offsetHeight || 1;
+    if (pr.bottom > br.bottom && by > 0) els.pbody.scrollTop += by / zoom;
   }
   document.addEventListener('click', e => { if (pop && !e.target.closest('.bc-pop, .bc-ref')) closePop(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && pop) { e.stopImmediatePropagation(); const f = popFor; closePop(); if (f) f.focus(); } }, true);
