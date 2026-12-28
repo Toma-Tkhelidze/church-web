@@ -179,7 +179,7 @@
 }
 
 .hero-content .btn-hero {
-    font-family: 'FiraGo-SemiBold', sans-serif !important;
+    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
     font-size: 18px !important;
     font-feature-settings: "case" on;
 }
@@ -198,7 +198,7 @@
 .nav-list a,
 .dropdown-menu a,
 .btn-nav-give {
-    font-family: 'FiraGO-Medium', sans-serif !important;
+    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
     font-size: 18px !important;
     white-space: nowrap !important;
     padding: 10px 8px !important;
@@ -347,13 +347,23 @@ h3,
 h4,
 h5,
 h6,
-.btn,
-button,
 input,
 select,
 textarea {
     font-family: 'FiraGo-Medium', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
     font-feature-settings: "case" on;
+}
+
+/* ღილაკები (და ჰედერის მენიუ, ზემოთ) — Noto Sans Georgian */
+.btn,
+button {
+    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
+    font-feature-settings: "case" on;
+}
+
+/* FiraGO ყველგან Medium იყო; Noto ცვლადია, ამიტომ საწყისი სისქე აქ იწერება */
+button {
+    font-weight: 500;
 }
 
 /* 🌟 გლობალური ცვლილება სპეციალურად საიტის ყველა H2 სათაურისთვის */
@@ -844,7 +854,7 @@ ul {
 }
 
 .btn-outline {
-    font-family: 'FiraGo-Medium', sans-serif !important;
+    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
     border: 2px solid var(--gold);
     color: var(--gold);
 
@@ -882,7 +892,7 @@ ul {
 }
 
 .btn-card {
-    font-family: 'FiraGo-Medium', sans-serif !important;
+    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
 
     /* 🌟 ასიმეტრიული კორექცია: ზემოდან ვუმატებთ სივრცეს, ქვემოდან ვაკლებთ */
     padding-top: 16px !important;
@@ -1014,7 +1024,7 @@ ul {
 
 /* ბანერის შიდა ღილაკი "ახალი ხართ აქ?" */
 .welcome-text-block .btn {
-    font-family: 'FiraGo-Medium', sans-serif !important;
+    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
     font-size: 16px !important;
 }
 
@@ -4855,7 +4865,7 @@ a.next-service .ns-where, .next-service a.ns-where {
 .form-group select { font-family: 'Noto Sans Georgian', 'Montserrat', sans-serif !important; font-feature-settings: normal; font-weight: 400; color: #333; }
 
 .btn-modal-primary {
-    font-family: 'Montserrat', 'Noto Sans Georgian', sans-serif; font-weight: 700; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1.5px;
+    font-family: 'Noto Sans Georgian', sans-serif; font-weight: 700; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1.5px;
     padding: 16px 32px; background-color: #aa954f; color: #ffffff; border: none; border-radius: 50px; cursor: pointer;
     box-shadow: 0 10px 25px rgba(170, 149, 79, 0.25); display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; box-sizing: border-box; transition: all 0.3s ease;
 }
