@@ -175,6 +175,39 @@
             padding: 80px 20px;
             background: var(--bg-light);
         }
+        /* „აპლიკაციაში გახსნა“ — მხოლოდ Facebook-ის Android ბრაუზერში */
+        .open-in-app {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            max-width: 960px;
+            margin: 0 auto 16px;
+            padding: 12px;
+            border: 1px solid #e1d8bf;
+            border-radius: 16px;
+            background: #ffffff;
+            box-shadow: 0 6px 20px rgba(58, 53, 40, 0.08);
+            color: #1d1d1d;
+            line-height: 1.4;
+            text-align: left;
+            text-decoration: none;
+        }
+        .open-in-app[hidden] { display: none; }
+        .open-in-app:active { background: #fbf6e8; }
+        .open-in-app:focus-visible { outline: 2px solid #aa954f; outline-offset: 2px; }
+        .open-in-app img.open-in-app__icon { flex: none; width: 48px !important; height: 48px !important; margin: 0; border-radius: 12px; }
+        .open-in-app__text { flex: 1; min-width: 0; }
+        .open-in-app__title { display: block; font-size: 0.9rem; font-weight: 700; }
+        .open-in-app__note { display: block; margin-top: 2px; color: #6b6455; font-size: 0.76rem; }
+        .open-in-app__go {
+            flex: none;
+            padding: 9px 14px;
+            border-radius: 999px;
+            background: #aa954f;
+            color: #ffffff;
+            font-size: 0.84rem;
+            font-weight: 600;
+        }
         /* ვიდეოს ადგილას მდგარი სურათი — დაჭერამდე პლეერი არ იტვირთება */
         .player-facade {
             position: absolute;
@@ -2185,6 +2218,41 @@
     </section>
 
     <section class="main-player-section" id="playerZone">
+        <!-- Facebook-ზე გაზიარებული ქადაგება (?s=<ID>) Android-ზე: დაყენებულ
+             აპლიკაციაში გადასვლა. უნდა იყოს ნამდვილი ბმული — კოდიდან
+             გაშვებულ intent://-ს Facebook ხშირად აგდებს. package განზრახ არ
+             წერია: package=com.android.chrome ქადაგებას ბრაუზერში ტოვებდა
+             (ტელეფონზე შემოწმდა 2026-12-28). iPhone-ს ეს არ შეუძლია. -->
+        <a class="open-in-app" id="openInApp" hidden>
+            <img class="open-in-app__icon" src="../icons/icon-192.png" alt="" width="48" height="48" loading="lazy">
+            <span class="open-in-app__text">
+                <span class="open-in-app__title">უყურე აპლიკაციაში</span>
+                <span class="open-in-app__note">Facebook გადასვლის დადასტურებას გთხოვს</span>
+            </span>
+            <span class="open-in-app__go">გახსნა</span>
+        </a>
+        <script>
+            (function () {
+                var ua = navigator.userAgent;
+                var m = /[?&]s=([\w-]{11})(?:&|$)/.exec(location.search);
+                if (!m || !/Android/i.test(ua) || !/FBAN|FBAV|FB_IAB/.test(ua)) return;
+                var link = document.getElementById('openInApp');
+                var t = /[?&]t=(\w+)/.exec(location.search);
+                function setHref(id) {
+                    var path = 'efckutaisi.ge/pages/sermons.html?s=' + id + (t && id === m[1] ? '&t=' + t[1] : '');
+                    link.href = 'intent://' + path + '#Intent;scheme=https;action=android.intent.action.VIEW;'
+                        + 'category=android.intent.category.BROWSABLE;S.browser_fallback_url='
+                        + encodeURIComponent('https://' + path) + ';end';
+                }
+                setHref(m[1]);
+                // ვიზიტორმა აქ შეიძლება სხვა ქადაგება აირჩია — ის უნდა გაიხსნას.
+                link.addEventListener('click', function () {
+                    if (typeof currentSermonId === 'string' && currentSermonId) setHref(currentSermonId);
+                    if (window.efcTrack) efcTrack('open_in_app', { platform: 'android' });
+                });
+                link.hidden = false;
+            })();
+        </script>
         <div class="player-wrapper">
             <div class="video-container">
                 <!-- YouTube-ის პლეერი მეგაბაიტზე მეტია და გვერდის გახსნას
