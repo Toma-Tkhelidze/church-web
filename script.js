@@ -1197,7 +1197,8 @@ window.efcIsName = function (value, minLetters) {
 
     // Facebook-ის ბარათიდან „უყურე აპლიკაციაში“ (sermons.html, &app=1)
     // ბრაუზერში მოხვდა — ე.ი. აპლიკაცია არ აქვს და თავად ითხოვა.
-    const fromCard = !inApp && isAndroid && /[?&]app=1(?:&|$)/.test(location.search);
+    // ეს ბრაუზერი შეიძლება ისევ Facebook-ისა იყოს (inApp).
+    const fromCard = isAndroid && /[?&]app=1(?:&|$)/.test(location.search);
     // Chrome beforeinstallprompt-ს ახალ სტუმარს მხოლოდ 30 წამისა და ერთი
     // შეხების შემდეგ აგზავნის. მანამდე ღილაკი მენიუს გზას აჩვენებს;
     // სხვა ბრაუზერებს მენიუ განსხვავებული აქვთ — იქ მოვლენას ველოდებით.
@@ -1255,7 +1256,14 @@ window.efcIsName = function (value, minLetters) {
             // გვერდიდან Safari-ს გახსნა არ შეიძლება (x-safari-https://
             // Instagram-მა დაბლოკა), ამიტომ სათადარიგოდ ბმულის კოპირებაა.
             const browser = isAndroid ? 'Chrome' : 'Safari';
-            action = (isAndroid
+            // Android-ზე Chrome-ს ბმულით ვხსნით (ტელეფონზე შემოწმდა:
+            // package=com.android.chrome Facebook-იდან ბრაუზერს ხსნის).
+            // იქ &app=1 დაყენების ზოლს მაშინვე აჩვენებს.
+            action = fromCard
+                ? '<p class="install-hint">აპლიკაცია Chrome-იდან ყენდება.</p>'
+                + '<a class="install-go install-chrome" style="text-decoration:none;white-space:nowrap">'
+                + '<i class="fa-solid fa-download" aria-hidden="true"></i>Chrome-ში გახსნა</a>'
+                : (isAndroid
                 ? '<p class="install-hint">ჯერ გახსენი Chrome-ში: ზემოთ მარჯვნივ დააჭირე „⋮“ და აირჩიე „Open in Chrome“ (ან „Open in external browser“).</p>'
                 : '<p class="install-hint">ჯერ გახსენი Safari-ში: ზემოთ მარჯვნივ დააჭირე „•••“ და აირჩიე „Open in external browser“.</p>')
                 + '<p class="install-manual">ან დააკოპირე ბმული და ჩასვი ' + browser + '-ში:</p>'
@@ -1294,6 +1302,14 @@ window.efcIsName = function (value, minLetters) {
                 <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>`;
 
+        const chromeLink = bar.querySelector('.install-chrome');
+        if (chromeLink) {
+            const page = location.host + location.pathname + location.search;
+            chromeLink.href = 'intent://' + page + '#Intent;scheme=https;action=android.intent.action.VIEW;'
+                + 'category=android.intent.category.BROWSABLE;package=com.android.chrome;S.browser_fallback_url='
+                + encodeURIComponent('https://' + page) + ';end';
+        }
+
         document.body.appendChild(bar);
         openedHere = true;
         state.reminded = true;
@@ -1317,7 +1333,7 @@ window.efcIsName = function (value, minLetters) {
         const copyBtn = bar.querySelector('.install-copy');
         if (copyBtn) copyBtn.addEventListener('click', () => copyLink(copyBtn));
 
-        const go = bar.querySelector('.install-go');
+        const go = bar.querySelector('.install-go:not(.install-chrome)');
         if (go) {
             go.addEventListener('click', () => {
                 if (!deferred) {
@@ -1418,7 +1434,7 @@ window.efcIsName = function (value, minLetters) {
     // ავტომატური ზოლი მხოლოდ მობილურზე და მხოლოდ დათქმულ პირობებში.
     const isMobile = window.matchMedia('(max-width: 991px)').matches;
     const quiet = state.dismissedAt && Date.now() - state.dismissedAt < QUIET_DAYS * 864e5;
-    if (isAndroid && !inApp) {
+    if (isAndroid && (!inApp || fromCard)) {
         // Android-ზე 90-დღიანი დუმილი არ მოქმედებს (თომას გადაწყვეტილება,
         // 2026-12-28): ვისაც აპლიკაცია არ აქვს, ყოველ შემოსვლაზე ერთხელ
         // ვახსენებთ. ვისაც აქვს, Chrome beforeinstallprompt-ს არ უგზავნის
