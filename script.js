@@ -1159,8 +1159,9 @@ window.efcIsName = function (value, minLetters) {
 
 // ══ მთავარ ეკრანზე დამატება ════════════════════════════════════════
 // ორი შესასვლელი აქვს:
-//   1. ავტომატური ზოლი — მობილურზე, მეორე ვიზიტიდან, 15 წამის შემდეგ.
-//      უარის თქმის შემდეგ სამი თვე ჩუმდება.
+//   1. ავტომატური ზოლი. Android-ის ბრაუზერში — ყოველ შემოსვლაზე ერთხელ,
+//      სანამ აპლიკაცია არ დაყენდება. iPhone-სა და შიდა ბრაუზერებში —
+//      მეორე ვიზიტიდან, 15 წამის შემდეგ; უარის მერე სამი თვე ჩუმდება.
 //   2. ფუტერის ღილაკი — ყოველთვის ხელმისაწვდომი. ვინც ზოლი დახურა და
 //      მერე გადაიფიქრა, სამ თვეს არ უნდა ელოდოს.
 (function () {
@@ -1168,6 +1169,8 @@ window.efcIsName = function (value, minLetters) {
     const QUIET_DAYS = 90;
     const MIN_VISITS = 2;
     const DELAY_MS = 15000;
+    const ANDROID_DELAY_MS = 5000;
+    const VISIT_GAP_MS = 30 * 60 * 1000;
 
     const src = (document.currentScript && document.currentScript.src) || '';
     if (!src) return;
@@ -1208,6 +1211,11 @@ window.efcIsName = function (value, minLetters) {
     }
     if (typeof state.visits !== 'number') state.visits = 0;
     state.visits += 1;
+    // „შემოსვლა“ — 30-წუთიანი პაუზის შემდეგ გახსნილი პირველი გვერდი.
+    // გვერდიდან გვერდზე გადასვლა ახალი შემოსვლა არ არის.
+    if (!state.seenAt || Date.now() - state.seenAt > VISIT_GAP_MS) state.reminded = false;
+    state.seenAt = Date.now();
+    let openedHere = false;
 
     function save() {
         try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ }
@@ -1287,6 +1295,9 @@ window.efcIsName = function (value, minLetters) {
             </button>`;
 
         document.body.appendChild(bar);
+        openedHere = true;
+        state.reminded = true;
+        save();
         // rAF დამალულ ტაბში ჩერდება — ტაიმერი დაზღვევაა.
         const open = () => bar.classList.add('is-open');
         requestAnimationFrame(open);
@@ -1407,24 +1418,30 @@ window.efcIsName = function (value, minLetters) {
     // ავტომატური ზოლი მხოლოდ მობილურზე და მხოლოდ დათქმულ პირობებში.
     const isMobile = window.matchMedia('(max-width: 991px)').matches;
     const quiet = state.dismissedAt && Date.now() - state.dismissedAt < QUIET_DAYS * 864e5;
-    if (fromCard) {
-        if (!quiet) openFromCard();
+    if (isAndroid && !inApp) {
+        // Android-ზე 90-დღიანი დუმილი არ მოქმედებს (თომას გადაწყვეტილება,
+        // 2026-12-28): ვისაც აპლიკაცია არ აქვს, ყოველ შემოსვლაზე ერთხელ
+        // ვახსენებთ. ვისაც აქვს, Chrome beforeinstallprompt-ს არ უგზავნის
+        // და ზოლიც არ ჩნდება.
+        // ბარათზე დაჭერა ახალი თხოვნაა — იმავე შემოსვლაშიც ვაჩვენებთ;
+        // გვერდის განახლება ან „უკან“ კი არა.
+        const nav = performance.getEntriesByType('navigation')[0];
+        const freshTap = fromCard && (!nav || nav.type === 'navigate');
+        if (freshTap || !state.reminded) remind(fromCard ? 800 : ANDROID_DELAY_MS);
     } else if (isMobile && state.visits >= MIN_VISITS && !quiet) {
         setTimeout(openBar, DELAY_MS);
     }
 
-    // ერთხელ ვაჩვენებთ. თუ ქუქიების ზოლი უკვე ღიაა ან Chrome-ის მოვლენა
-    // ჯერ არ მოსულა, ველოდებით — მაგრამ არა უსასრულოდ.
-    function openFromCard() {
-        const until = Date.now() + 120000;
+    // თუ ქუქიების ზოლი ღიაა ან Chrome-ის მოვლენა ჯერ არ მოსულა,
+    // ველოდებით — მაგრამ არა უსასრულოდ.
+    function remind(delay) {
+        const until = Date.now() + 10 * 60 * 1000;
         const attempt = () => {
-            if (!document.querySelector('.install-bar')) {
-                openBar();
-                if (document.querySelector('.install-bar')) return;
-            }
-            if (Date.now() < until) setTimeout(attempt, 500);
+            if (openedHere) return;
+            openBar();
+            if (!openedHere && Date.now() < until) setTimeout(attempt, 1000);
         };
-        setTimeout(attempt, 800);
+        setTimeout(attempt, delay);
     }
 })();
 
