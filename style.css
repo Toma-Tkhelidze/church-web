@@ -199,6 +199,8 @@
 .dropdown-menu a,
 .btn-nav-give {
     font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
+    /* მთავრული ფონტიდანვე: text-transform: uppercase ქართულს ყველა ბრაუზერში არ ცვლის */
+    font-feature-settings: "case" on;
     font-size: 18px !important;
     white-space: nowrap !important;
     padding: 10px 8px !important;
@@ -587,10 +589,10 @@ ul {
 }
 
 .dropdown-menu a {
-    color: rgba(255, 255, 255, 0.85);
-    text-transform: none;
+    color: var(--white);
+    text-transform: uppercase;
     font-size: 16px;
-    font-weight: 500;
+    font-weight: 700;
     padding: 10px 20px 10px 14px;
     display: block;
     width: 100%;
@@ -622,9 +624,16 @@ ul {
 
 /* „შემოწირულობა“ გრძელი ღილაკია — ვიწრო კომპიუტერის ეკრანზე ხატულები
    ჰედერში აღარ ეტევა და ეკრანს გარეთ გადადის. ფუტერში ისინი მაინც არის. */
-@media (max-width: 1460px) {
+@media (max-width: 1529px) {
     .header-socials {
         display: none;
+    }
+}
+
+/* მთავრული მენიუ უფრო განიერია: ხატულებიანად 1400px-იან ჩარჩოში აღარ ეტევა */
+@media (min-width: 1530px) {
+    .header-container {
+        max-width: 1510px;
     }
 }
 
@@ -2630,12 +2639,12 @@ main section:not(.hero-section):not(.contact-section) .container {
 }
 
 /* ==========================================================================
-   ლეპტოპი (1024–1307px): სრული მენიუ რჩება, ოღონდ უფრო კომპაქტური.
+   ლეპტოპი (1024–1365px): სრული მენიუ რჩება, ოღონდ უფრო კომპაქტური.
    ადრე აქ უკვე ჰამბურგერი ჩნდებოდა და 1280px ეკრანზე (1920px × 150%)
    მენიუ და „შემოწირულობა“ ერთ პატარა ☰ ხატულაში იმალებოდა.
    ========================================================================== */
 
-@media (min-width: 1024px) and (max-width: 1307px) {
+@media (min-width: 1024px) and (max-width: 1365px) {
     .header-container {
         padding: 0 20px;
     }
@@ -2774,7 +2783,7 @@ main section:not(.hero-section):not(.contact-section) .container {
 
     .dropdown-menu a {
         padding: 8px 10px !important;
-        color: rgba(255, 255, 255, 0.75) !important;
+        color: var(--white) !important;
         /* ვიწრო პანელში გრძელი პუნქტი ("რა არის შემდეგი ნაბიჯი") მეორე ხაზზე გადავიდეს */
         white-space: normal !important;
     }
