@@ -1217,6 +1217,8 @@ window.efcIsName = function (value, minLetters) {
     if (!state.seenAt || Date.now() - state.seenAt > VISIT_GAP_MS) state.reminded = false;
     state.seenAt = Date.now();
     let openedHere = false;
+    // Chrome-მა დაგვიდასტურა, რომ აპლიკაცია დაყენებული არ არის.
+    let missing = false;
 
     function save() {
         try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ }
@@ -1233,7 +1235,7 @@ window.efcIsName = function (value, minLetters) {
 
     // ── ზოლი ────────────────────────────────────────────────────────
     function openBar() {
-        if (!deferred && !isIOS && !inApp && !(fromCard && plainChrome)) return;
+        if (!deferred && !isIOS && !inApp && !missing && !(fromCard && plainChrome)) return;
         // ქუქიების ზოლი ჯერ პასუხს ელოდება — ორი ზოლი ერთად ბევრია.
         if (document.querySelector('.install-bar')) return;
 
@@ -1422,7 +1424,7 @@ window.efcIsName = function (value, minLetters) {
         const btn = document.querySelector('.footer-install');
         // Firefox-ს და სხვა ბრაუზერებს დაინსტალირება არ შეუძლიათ —
         // მათთვის ღილაკი დამალული რჩება.
-        if (btn) btn.hidden = !(deferred || isIOS || inApp);
+        if (btn) btn.hidden = !(deferred || isIOS || inApp || missing);
     }
 
     if (document.readyState === 'loading') {
@@ -1443,7 +1445,20 @@ window.efcIsName = function (value, minLetters) {
         // გვერდის განახლება ან „უკან“ კი არა.
         const nav = performance.getEntriesByType('navigation')[0];
         const freshTap = fromCard && (!nav || nav.type === 'navigate');
-        if (freshTap || !state.reminded) remind(fromCard ? 800 : ANDROID_DELAY_MS);
+        const wanted = freshTap || !state.reminded;
+        // Chrome-ს პირდაპირ ვეკითხებით, დაყენებულია თუ არა (პასუხი
+        // manifest.json-ის related_applications-ს ეყრდნობა). მაშინ არც
+        // &app=1 გვჭირდება და არც beforeinstallprompt-ის 30 წამი.
+        if (!inApp && plainChrome && navigator.getInstalledRelatedApps) {
+            navigator.getInstalledRelatedApps().then(apps => {
+                if (apps.length) return;
+                missing = true;
+                showFooterLink();
+                if (wanted) remind(800);
+            }).catch(() => { if (wanted) remind(ANDROID_DELAY_MS); });
+        } else if (wanted) {
+            remind(fromCard ? 800 : ANDROID_DELAY_MS);
+        }
     } else if (isMobile && state.visits >= MIN_VISITS && !quiet) {
         setTimeout(openBar, DELAY_MS);
     }

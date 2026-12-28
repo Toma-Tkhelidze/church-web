@@ -9,6 +9,12 @@
   "display": "standalone",
   "background_color": "#111111",
   "theme_color": "#111111",
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://efckutaisi.ge/manifest.json"
+    }
+  ],
   "icons": [
     {
       "src": "icons/icon-192.png",
