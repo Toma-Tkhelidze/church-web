@@ -180,7 +180,16 @@
     const quiet = state.choice === 'decline'
       && Date.now() - (state.at || 0) < DECLINE_QUIET_DAYS * 864e5;
     // ზოლი ცოტა დაგვიანებით — ჯერ საიტი დაინახონ, მერე კითხვა.
-    if (!quiet) setTimeout(openBar, 2500);
+    // თუ დაყენების ზოლი უკვე ღიაა (Facebook-ის ბარათიდან მოსულს მაშინვე
+    // ეჩვენება), ველოდებით — ორი ზოლი ერთმანეთს ფარავს.
+    const openWhenFree = () => {
+      if (document.querySelector('.install-bar:not(.consent-bar)')) {
+        setTimeout(openWhenFree, 1000);
+        return;
+      }
+      openBar();
+    };
+    if (!quiet) setTimeout(openWhenFree, 2500);
   };
 
   if (document.readyState === 'loading') {

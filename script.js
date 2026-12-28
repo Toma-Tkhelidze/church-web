@@ -1192,6 +1192,14 @@ window.efcIsName = function (value, minLetters) {
     // სხვადასხვა ადგილას უდევთ: Safari-ს ქვემოთ, Chrome-ს — მენიუში.
     const iosOtherBrowser = isIOS && /CriOS|FxiOS|EdgiOS|OPT\//i.test(ua);
 
+    // Facebook-ის ბარათიდან „უყურე აპლიკაციაში“ (sermons.html, &app=1)
+    // ბრაუზერში მოხვდა — ე.ი. აპლიკაცია არ აქვს და თავად ითხოვა.
+    const fromCard = !inApp && isAndroid && /[?&]app=1(?:&|$)/.test(location.search);
+    // Chrome beforeinstallprompt-ს ახალ სტუმარს მხოლოდ 30 წამისა და ერთი
+    // შეხების შემდეგ აგზავნის. მანამდე ღილაკი მენიუს გზას აჩვენებს;
+    // სხვა ბრაუზერებს მენიუ განსხვავებული აქვთ — იქ მოვლენას ველოდებით.
+    const plainChrome = /Chrome\//.test(ua) && !/SamsungBrowser|EdgA|OPR|YaBrowser|; wv\)/.test(ua);
+
     let state;
     try {
         state = JSON.parse(localStorage.getItem(KEY)) || {};
@@ -1216,7 +1224,7 @@ window.efcIsName = function (value, minLetters) {
 
     // ── ზოლი ────────────────────────────────────────────────────────
     function openBar() {
-        if (!deferred && !isIOS && !inApp) return;
+        if (!deferred && !isIOS && !inApp && !(fromCard && plainChrome)) return;
         // ქუქიების ზოლი ჯერ პასუხს ელოდება — ორი ზოლი ერთად ბევრია.
         if (document.querySelector('.install-bar')) return;
 
@@ -1301,8 +1309,14 @@ window.efcIsName = function (value, minLetters) {
         const go = bar.querySelector('.install-go');
         if (go) {
             go.addEventListener('click', () => {
+                if (!deferred) {
+                    const hint = document.createElement('p');
+                    hint.className = 'install-hint';
+                    hint.textContent = 'ზემოთ მარჯვნივ დააჭირე „⋮“ და აირჩიე „Add to Home screen“ (ან „მთავარ ეკრანზე დამატება“).';
+                    go.replaceWith(hint);
+                    return;
+                }
                 close();
-                if (!deferred) return;
                 deferred.prompt();
                 deferred.userChoice
                     .then(res => {
@@ -1393,8 +1407,24 @@ window.efcIsName = function (value, minLetters) {
     // ავტომატური ზოლი მხოლოდ მობილურზე და მხოლოდ დათქმულ პირობებში.
     const isMobile = window.matchMedia('(max-width: 991px)').matches;
     const quiet = state.dismissedAt && Date.now() - state.dismissedAt < QUIET_DAYS * 864e5;
-    if (isMobile && state.visits >= MIN_VISITS && !quiet) {
+    if (fromCard) {
+        if (!quiet) openFromCard();
+    } else if (isMobile && state.visits >= MIN_VISITS && !quiet) {
         setTimeout(openBar, DELAY_MS);
+    }
+
+    // ერთხელ ვაჩვენებთ. თუ ქუქიების ზოლი უკვე ღიაა ან Chrome-ის მოვლენა
+    // ჯერ არ მოსულა, ველოდებით — მაგრამ არა უსასრულოდ.
+    function openFromCard() {
+        const until = Date.now() + 120000;
+        const attempt = () => {
+            if (!document.querySelector('.install-bar')) {
+                openBar();
+                if (document.querySelector('.install-bar')) return;
+            }
+            if (Date.now() < until) setTimeout(attempt, 500);
+        };
+        setTimeout(attempt, 800);
     }
 })();
 

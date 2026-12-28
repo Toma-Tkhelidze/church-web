@@ -2239,7 +2239,10 @@
                 var link = document.getElementById('openInApp');
                 var t = /[?&]t=(\w+)/.exec(location.search);
                 function setHref(id) {
-                    var path = 'efckutaisi.ge/pages/sermons.html?s=' + id + (t && id === m[1] ? '&t=' + t[1] : '');
+                    var path = 'efckutaisi.ge/pages/sermons.html?s=' + id + (t && id === m[1] ? '&t=' + t[1] : '')
+                        // აპლიკაცია თუ არ აქვს, გვერდი Chrome-ში გაიხსნება და
+                        // script.js ამ ნიშნით დაყენებას მაშინვე შესთავაზებს.
+                        + '&app=1';
                     link.href = 'intent://' + path + '#Intent;scheme=https;action=android.intent.action.VIEW;'
                         + 'category=android.intent.category.BROWSABLE;S.browser_fallback_url='
                         + encodeURIComponent('https://' + path) + ';end';
