@@ -1504,6 +1504,20 @@ window.efcIsName = function (value, minLetters) {
     // ნებართვა ერთხელ უკვე უარყოფილია — ბრაუზერი მეორედ არ იკითხავს,
     // ღილაკი მხოლოდ იმედს გაუცრუებდა.
     if (Notification.permission === 'denied') return;
+    // iPhone-ზე მთავარი ეკრანის ყოველ ხატულას ცალკე გამოწერა აქვს: ვინც
+    // ეკლესიისაც და ბიბლიის აპლიკაციაშიც ჩართავდა, ყველაფერს ორჯერ მიიღებდა.
+    // ამიტომ ბიბლიის აპლიკაცია ჩართვას არ სთავაზობს. რომელი აპლიკაციაა,
+    // პირველი გახსნილი გვერდით ვცნობთ — ბიბლიას ეკლესიის აპიდანაც კითხულობენ.
+    // Android-ზე გამოწერა საერთოა (navigator.standalone იქ არ არსებობს).
+    if (window.navigator.standalone === true && Notification.permission !== 'granted') {
+        const isBible = !!document.querySelector('link[rel="manifest"][href*="manifest-bible"]');
+        let app = isBible ? 'bible' : 'church';
+        try {
+            app = sessionStorage.getItem('efck:app') || app;
+            sessionStorage.setItem('efck:app', app);
+        } catch (e) { /* private mode */ }
+        if (app === 'bible') return;
+    }
 
     const src = (document.currentScript && document.currentScript.src) || '';
     if (!src) return;
