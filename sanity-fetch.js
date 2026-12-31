@@ -1769,6 +1769,29 @@ function loadYouTubeApi() {
 // ბოლოს ჩართული ქადაგება — სიის თავიდან დახატვისას მონიშვნა რომ არ დაიკარგოს.
 let markedSermonId = null;
 
+/**
+ * პლეერთან ასვლა ისე, რომ ვიდეო მთლიანად ჩანდეს. style.css-ის 250px-იანი
+ * scroll-padding აქ არ გამოდგება: გვერდულად დაჭერილ პლანშეტზე ეკრანი დაბალია
+ * და ვიდეოს ქვედა ნაწილი ეკრანს სცდებოდა. ამიტომ ვიდეოს მენიუს ქვემოთ
+ * დარჩენილი ადგილის შუაში ვაყენებთ, მაღალ ეკრანზე კი 330px-ზე დაბლა არ ვწევთ.
+ */
+function scrollToSermonPlayer(behavior) {
+  const zone = document.getElementById('playerZone');
+  if (!zone) return;
+  const video = zone.querySelector('.video-container');
+  // ტელეფონზე ზედა მენიუ არ დგას და ვიდეო ისედაც ეტევა.
+  if (!video || window.innerWidth < 768) {
+    zone.scrollIntoView({ behavior: behavior, block: 'start' });
+    return;
+  }
+  const header = document.querySelector('.main-header');
+  const headerHeight = header ? header.offsetHeight : 0;
+  const rect = video.getBoundingClientRect();
+  const free = window.innerHeight - headerHeight - rect.height;
+  const offset = Math.min(headerHeight + Math.max(free / 2, 12), 330);
+  window.scrollTo({ top: rect.top + window.scrollY - offset, behavior: behavior });
+}
+
 /** ქადაგების გახსნა მთავარ პლეერში, შენახული წუთიდან. */
 function playSermon(videoId, title) {
   const frame = sermonFrame();
@@ -1830,8 +1853,7 @@ function playSermon(videoId, title) {
   });
   refreshWatchUI();
 
-  const zone = document.getElementById('playerZone');
-  if (zone) zone.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  scrollToSermonPlayer('smooth');
 }
 
 /** ბარათებზე პროგრესის ზოლი და „ნანახია“ ნიშანი. */
@@ -2364,8 +2386,7 @@ function initSermonWatch() {
   if (SHARED_SERMON) {
     setSermonFacade(SHARED_SERMON.id);
     // ბმულით მოსული პირდაპირ პლეერთან უნდა აღმოჩნდეს და არა სათაურთან.
-    const zone = document.getElementById('playerZone');
-    if (zone) requestAnimationFrame(() => zone.scrollIntoView({ block: 'start' }));
+    requestAnimationFrame(() => scrollToSermonPlayer('auto'));
   }
 
   // script.js დიდი პაუზის შემდეგ გვერდს თავიდან ტვირთავს — მიმდინარე
