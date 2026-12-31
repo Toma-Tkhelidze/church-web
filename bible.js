@@ -1516,24 +1516,27 @@
   }
 
   function choose(book, chapter, verse) {
-    closePicker(function () {
-      const same = book === state.book && chapter === state.chapter && els.text.children.length;
-      if (same) {
-        if (verse) {
-          highlightVerse(verse, true);
-        } else {
-          state.verse = null;
-          scrollToReader();
-        }
-        savePosition();
-        syncDropdowns();
-        return;
+    closePicker(function () { goTo(book, chapter, verse); });
+  }
+
+  // ამრჩევიდან და საძიებოდან (bible-search.js)
+  function goTo(book, chapter, verse) {
+    const same = book === state.book && chapter === state.chapter && els.text.children.length;
+    if (same) {
+      if (verse) {
+        highlightVerse(verse, true);
+      } else {
+        state.verse = null;
+        scrollToReader();
       }
-      state.book = book;
-      state.chapter = chapter;
-      state.verse = verse || null;
-      load({ scroll: !verse });
-    });
+      savePosition();
+      syncDropdowns();
+      return;
+    }
+    state.book = book;
+    state.chapter = chapter;
+    state.verse = verse || null;
+    load({ scroll: !verse });
   }
 
   // გასმა მარცხნივ — შემდეგი თავი, მარჯვნივ — წინა. მხოლოდ მკაფიო
@@ -1751,6 +1754,16 @@
 
   // განმარტებების ფენისთვის (bible-commentary.js)
   window.efckBible = { state: state, verseText: verseText, verseRef: verseRef, fetchChapter: fetchChapter };
+  // საძიებოსთვის (bible-search.js)
+  window.efckBible.search = {
+    dataUrl: LOCAL_DATA, names: BOOK_NAMES, abbr: BOOK_ABBR, chapters: PRINTED_CHAPTERS,
+    verseCount: function (book, chapter) {
+      const m = mergedIn(state.version, book, chapter);
+      return verseCount(state.version, book, chapter) + (m ? m[1] - m[0] : 0);
+    },
+    shortName: function (book) { return BAR_NAMES[book] || BOOK_NAMES[book - 1].replace(/\s+მიმართ$/, ''); },
+    bookGroup: bookGroup, goTo: goTo, browserRestore: browserRestore, closePops: closePops, copyText: copyText, toast: toast
+  };
   // პირველ ჩატვირთვაზე განმარტებების ფენა (bible-commentary.js) ჯერ არ არის — ის თავისი ჩატვირთვისთანავე
   // იწყებს ამ თავის მასალას (B.prefetch), ტექსტის პარალელურად; load() კი ტექსტის მოსვლის შემდეგ იმავე
   // მოთხოვნას ელოდება. (DOMContentLoaded-ზე გადატანა script.js-ის დიდ დამმუშავებელს აცდევინებდა.)

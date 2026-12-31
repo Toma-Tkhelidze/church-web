@@ -47,6 +47,8 @@ const SHELL_FILES = [
   'bible.js',
   'bible-commentary.js',
   'bible-commentary.css',
+  'bible-search.js',
+  'bible-search.css',
   'pages/bible.html',
   'icons/icon-192.png',
   'pages/images/logo.svg'

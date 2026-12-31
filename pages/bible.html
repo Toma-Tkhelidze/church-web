@@ -923,6 +923,7 @@
     </style>
     <!-- განმარტებები („ბიბლია კომენტარებით“, 2015): მუხლის ბოქსი, წიგნის შესავალი, მასალები -->
     <link rel="stylesheet" href="../bible-commentary.css">
+    <link rel="stylesheet" href="../bible-search.css">
 </head>
 <body>
 
@@ -1062,6 +1063,8 @@
                     <label class="visually-hidden" for="bibleVerse">მუხლი</label>
                     <select id="bibleVerse" disabled><option value="">მუხლი</option></select>
 
+                    <button type="button" class="bs-open" data-bible-search aria-haspopup="dialog" aria-label="მოძებნე ბიბლიაში"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>მოძებნე…</span></button>
+
                     <div class="bible-toolbar__nav">
                         <div class="bible-themes" role="group" aria-label="ფონის ფერი">
                             <button type="button" class="bible-theme is-active" data-theme="sepia" aria-label="ღია ყავისფერი ფონი" title="ღია ყავისფერი"></button>
@@ -1086,6 +1089,7 @@
                             <span class="bible-mbar__cv" id="bibleMCv"></span>
                             <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
                         </button>
+                        <button type="button" class="bible-mbar__btn bible-mbar__search" data-bible-search aria-haspopup="dialog" aria-label="მოძებნე ბიბლიაში"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
                         <button type="button" class="bible-mbar__btn bible-mbar__more" id="bibleMMore" aria-label="პარამეტრები" aria-haspopup="true" aria-expanded="false" aria-controls="bibleSettingsPop"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
                     </div>
                     <div class="bible-pop" id="bibleVersionPop" role="menu" aria-label="თარგმანი" hidden></div>
@@ -1200,6 +1204,41 @@
                 </div>
                 <div class="bible-picker__body" id="biblePickerBody"></div>
             </div>
+            <!-- საძიებო, მთელ ეკრანზე (bible-search.js) -->
+            <div class="bible-search" id="bibleSearch" role="dialog" aria-modal="true" aria-label="ბიბლიაში ძებნა" hidden>
+                <div class="bs-top">
+                    <form class="bs-field" id="bsForm" role="search">
+                        <button type="button" class="bs-icon" id="bsBack" aria-label="დახურვა"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                        <div class="bs-pill">
+                            <input type="search" id="bsInput" aria-label="რა მოვძებნო" placeholder="სიტყვა ან „იოანე 3:16“" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="120">
+                            <button type="button" class="bs-clear" id="bsClear" aria-label="ველის გასუფთავება" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                        </div>
+                        <button type="submit" class="bs-icon" aria-label="ძებნა"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    </form>
+                    <div class="bs-row">
+                        <button type="button" class="bs-icon" id="bsSettings" aria-label="ძებნის პარამეტრები"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.7l-2-3.4a.5.5 0 0 0-.6-.2l-2.5 1a7.3 7.3 0 0 0-1.7-1l-.4-2.7a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4L9 5.1a7.3 7.3 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.4a.5.5 0 0 0 .1.7L4.5 11a7.6 7.6 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.7l2 3.4c.1.2.4.3.6.2l2.5-1a7.3 7.3 0 0 0 1.7 1l.4 2.7c0 .2.2.4.5.4h4c.3 0 .5-.2.5-.4l.4-2.7a7.3 7.3 0 0 0 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.4a.5.5 0 0 0-.1-.7L19.4 13zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
+                        <button type="button" class="bs-scope" id="bsScope" aria-haspopup="true" aria-expanded="false" title="სად ვეძებო"><span></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+                        <button type="button" class="bs-count" id="bsCount" aria-haspopup="true" aria-expanded="false" hidden><span></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+                        <div class="bs-menu" id="bsScopeMenu" hidden></div>
+                        <div class="bs-menu" id="bsCountMenu" hidden></div>
+                    </div>
+                    <div class="bs-mode" id="bsMode" role="group" aria-label="მუხლზე დაჭერისას">
+                        <span>დაჭერისას:</span>
+                        <button type="button" data-mode="copy">კოპირება</button>
+                        <button type="button" data-mode="go">გადასვლა</button>
+                    </div>
+                </div>
+                <div class="bs-list" id="bsList"></div>
+                <p class="visually-hidden" id="bsLive" role="status"></p>
+                <div class="bs-sub" id="bsSub" hidden>
+                    <div class="bs-top"><div class="bs-sub__bar">
+                        <button type="button" class="bs-icon" id="bsSubBack" aria-label="უკან"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                        <h2 id="bsSubTitle"></h2>
+                        <button type="button" class="bs-sub__ok" id="bsSubOk">მზადაა</button>
+                    </div></div>
+                    <div class="bs-sub__body" id="bsSubBody"></div>
+                </div>
+            </div>
             <!-- განმარტების ფურცლის ფონი (ტელეფონი) და რუკის/ცხრილის გადიდება -->
             <div class="bc-scrim" id="bcScrim" hidden></div>
             <div class="bc-lightbox" id="bcLightbox" hidden>
@@ -1296,6 +1335,7 @@
 <!-- sanity-fetch.js აქ არ არის: ბიბლიის გვერდზე არაფერს ითხოვდა, 143 KB კი ტექსტს აყოვნებდა -->
 <script src="../bible.js"></script>
 <script src="../bible-commentary.js"></script>
+<script src="../bible-search.js"></script>
 
 </body>
 </html>
