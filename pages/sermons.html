@@ -296,6 +296,20 @@
             line-height: 0;
         }
 
+        /* დაბალ ეკრანზე (გვერდულად დაჭერილი პლანშეტი) 960px-იანი ვიდეო
+           სიმაღლეში ვერ ეტევა — სიგანეს დარჩენილი სიმაღლით ვზღუდავთ:
+           134px = ზედა მენიუ 86 + თითო 24 ვიდეოს ზემოთ და ქვემოთ.
+           ქვედა ზოლები ვიდეოს სიგანეს მიჰყვება. vh — ძველი iPad-ისთვის. */
+        @media (min-width: 768px) {
+            .main-player-section > .player-wrapper,
+            .main-player-section > .player-actions,
+            .main-player-section > .resume-bar,
+            .main-player-section > .later-bar {
+                max-width: clamp(480px, calc((100vh - 134px) * 16 / 9), 960px);
+                max-width: clamp(480px, calc((100svh - 134px) * 16 / 9), 960px);
+            }
+        }
+
         .series-section {
             padding: 80px 20px 100px;
             background: var(--white);
