@@ -1,0 +1,43 @@
+{
+  "id": "/pages/bible.html",
+  "name": "ბიბლია — EFC ქუთაისი",
+  "short_name": "ბიბლია",
+  "description": "ბიბლია ქართულად — ქუთაისის სახარების რწმენის ეკლესია.",
+  "lang": "ka",
+  "dir": "ltr",
+  "start_url": "pages/bible.html",
+  "scope": "pages/bible",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://efckutaisi.ge/manifest-bible.json"
+    },
+    {
+      "platform": "webapp",
+      "url": "https://efckutaisi.ge/manifest.json"
+    }
+  ],
+  "icons": [
+    {
+      "src": "icons/bible-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/bible-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/bible-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

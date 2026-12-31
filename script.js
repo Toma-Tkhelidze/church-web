@@ -1174,7 +1174,10 @@ window.efcIsName = function (value, minLetters) {
 
     const src = (document.currentScript && document.currentScript.src) || '';
     if (!src) return;
-    const iconUrl = new URL('icons/icon-192.png', src).href;
+    // ბიბლიის გვერდს საკუთარი მანიფესტი აქვს — იქიდან ეკრანზე ბიბლიის
+    // ხატულა ემატება, ამიტომ ზოლმაც ის უნდა აჩვენოს.
+    const isBible = !!document.querySelector('link[rel="manifest"][href*="manifest-bible"]');
+    const iconUrl = new URL(isBible ? 'icons/bible-192.png' : 'icons/icon-192.png', src).href;
 
     // უკვე დაინსტალირებულია — არც ზოლი გვჭირდება, არც ღილაკი.
     const installed = window.matchMedia('(display-mode: standalone)').matches
@@ -1296,7 +1299,7 @@ window.efcIsName = function (value, minLetters) {
         bar.innerHTML = `
             <span class="install-icon" style="background-image:url('${iconUrl}')" aria-hidden="true"></span>
             <div class="install-body">
-                <span class="install-eyebrow">აპლიკაცია</span>
+                <span class="install-eyebrow">${isBible ? 'ბიბლია' : 'აპლიკაცია'}</span>
                 <strong>დაამატე მთავარ ეკრანზე</strong>
                 ${action}
             </div>
@@ -1404,7 +1407,7 @@ window.efcIsName = function (value, minLetters) {
         btn.className = 'footer-install';
         btn.hidden = true;
         btn.innerHTML = '<i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>'
-            + '<span>აპლიკაციის დაყენება</span>';
+            + '<span>' + (isBible ? 'ბიბლიის' : 'აპლიკაციის') + ' დაყენება</span>';
 
         // ჯვრით დახურვა ზოლს ჩუმდება, ღილაკს კი არა — აქედან
         // ნებისმიერ დროს შეიძლება ხელახლა გახსნა.
