@@ -15,7 +15,7 @@
       "url": "pages/bible.html",
       "icons": [
         {
-          "src": "icons/bible-192.png",
+          "src": "icons/bible-book-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }

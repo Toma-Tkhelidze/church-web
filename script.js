@@ -1177,7 +1177,7 @@ window.efcIsName = function (value, minLetters) {
     // ბიბლიის გვერდს საკუთარი მანიფესტი აქვს — იქიდან ეკრანზე ბიბლიის
     // ხატულა ემატება, ამიტომ ზოლმაც ის უნდა აჩვენოს.
     const isBible = !!document.querySelector('link[rel="manifest"][href*="manifest-bible"]');
-    const iconUrl = new URL(isBible ? 'icons/bible-192.png' : 'icons/icon-192.png', src).href;
+    const iconUrl = new URL(isBible ? 'icons/bible-book-192.png' : 'icons/icon-192.png', src).href;
 
     // უკვე დაინსტალირებულია — არც ზოლი გვჭირდება, არც ღილაკი.
     const installed = window.matchMedia('(display-mode: standalone)').matches
