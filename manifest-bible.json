@@ -5,7 +5,7 @@
   "description": "ბიბლია ქართულად — ქუთაისის სახარების რწმენის ეკლესია.",
   "lang": "ka",
   "dir": "ltr",
-  "start_url": "pages/bible.html",
+  "start_url": "pages/bible.html?app=bible",
   "scope": "pages/bible",
   "display": "standalone",
   "background_color": "#111111",

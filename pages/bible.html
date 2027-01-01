@@ -17,6 +17,14 @@
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <script>
+    /* ბიბლიის ცალკე ხატულიდან (manifest-bible.json, ?app=bible) გახსნილს საიტის მენიუები
+       არ აქვს — მხოლოდ ბიბლიაა (თომა, 2027-01-01). ეკლესიის აპში და ბრაუზერში მენიუ რჩება. */
+    if (/[?&]app=bible(?:&|$)/.test(location.search)
+        && (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches)) {
+      document.documentElement.classList.add('bible-app');
+    }
+    </script>
+    <script>
     /* თავის ტექსტს (~3 KB) მაშინვე ვითხოვთ, CSS-ისა და სკრიპტების პარალელურად — ადრე ის მხოლოდ
        ყველა სკრიპტის ჩამოტვირთვის შემდეგ იწყებოდა. bible.js (fetchLocal) ამ პასუხს იყენებს;
        თავის არჩევა bible.js-ის init()-ს იმეორებს (ჰეში → შენახული ადგილი → იოანე 1). */
@@ -921,6 +929,19 @@
             .main-header:not(.scrolled) ~ main .bible-mbar { top: 118px; }
             .main-header.header-hidden ~ main .bible-mbar { top: 0; }
             .bible-pop { width: 320px; }
+        }
+
+        /* ===== ბიბლიის აპლიკაცია: საიტის მენიუების გარეშე (კლასს <head>-ის სკრიპტი ადებს) ===== */
+        html.bible-app { --tabbar-space: env(safe-area-inset-bottom, 0px); }
+        html.bible-app .main-header,
+        html.bible-app .mobile-tabbar,
+        html.bible-app .mobile-nav-scrim,
+        html.bible-app .bible-hero,
+        html.bible-app .site-footer { display: none !important; }
+        html.bible-app .bible-mbar { top: 0 !important; }
+        html.bible-app .bible-toast { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+        @media (max-width: 999px) {
+            html.bible-app .bible-section { --bb-head: 0px; }
         }
     </style>
     <!-- განმარტებები („ბიბლია კომენტარებით“, 2015): მუხლის ბოქსი, წიგნის შესავალი, მასალები -->

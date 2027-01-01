@@ -152,7 +152,9 @@ self.addEventListener('fetch', event => {
   if (request.mode === 'navigate') {
     // „/“ და „/index.html“ ერთი გვერდია — ერთ გასაღებზე ვინახავთ, რომ
     // ოფლაინში ორივე ბმულმა ბოლოს ნანახი ასლი გახსნას.
-    const navKey = url.pathname.endsWith('/') ? url.origin + url.pathname + 'index.html' : request;
+    // ბიბლიის აპლიკაცია ?app=bible-ით იხსნება — გვერდი იგივეა, ასლიც საერთოა.
+    const navKey = url.pathname.endsWith('/') ? url.origin + url.pathname + 'index.html'
+      : url.search === '?app=bible' ? url.origin + url.pathname : request;
     event.respondWith(networkFirst(event, new URL('offline.html', BASE).href, navKey));
     return;
   }
