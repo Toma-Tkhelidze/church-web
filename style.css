@@ -1,3 +1,7 @@
+/* 'Segoe UI' შრიფტების სიის ბოლოს განზრახაა — არ წაშალო. text-transform: uppercase ქართულს
+   მთავრულად (U+1C90…) აქცევს; ეს ასოები FiraGO-ს არ აქვს და Windows-ის Chrome მათ ყველა
+   დაყენებულ შრიფტში ეძებდა (გვერდი წამობით იგვიანებდა). იერი არ იცვლება: ბრაუზერი ისედაც
+   Segoe UI-ს პოულობდა. sans-serif-ის შემდეგ უნდა იდგეს, თორემ „№“ და მსგავსი ნიშნები შეიცვლება. */
 /* Noto Sans Georgian — საიტის მთავარი შრიფტი, ცვლადი წონით (100–900).
    ადრე Google Fonts-იდან მოდიოდა და მისი CSS გვერდის დახატვას ბლოკავდა;
    ახლა იგივე ფაილები (v49) საიტზევე დევს. ბრაუზერი მხოლოდ იმ ნაწილს
@@ -164,7 +168,7 @@
 .page-header h2,
 .internal-hero h1,
 .internal-hero h2 {
-    font-family: 'FiraGo-SemiBold', sans-serif !important;
+    font-family: 'FiraGo-SemiBold', sans-serif, 'Segoe UI' !important;
     font-feature-settings: "case" on;
     white-space: normal !important;
     /* 🌟 აუქმებს გაჭედვის ეფექტს და ტექსტს ჩამოშლის უფლებას აძლევს */
@@ -179,7 +183,7 @@
 }
 
 .hero-content .btn-hero {
-    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
+    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI' !important;
     font-size: 18px !important;
     font-feature-settings: "case" on;
 }
@@ -189,7 +193,7 @@
 .grid-uppertitle,
 .contact-eyebrow,
 .contact-label {
-    font-family: 'FiraGOMediumItalic', sans-serif !important;
+    font-family: 'FiraGOMediumItalic', sans-serif, 'Segoe UI' !important;
     font-size: 16px !important;
     letter-spacing: 2px !important;
 }
@@ -198,7 +202,7 @@
 .nav-list a,
 .dropdown-menu a,
 .btn-nav-give {
-    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
+    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI' !important;
     /* მთავრული ფონტიდანვე: text-transform: uppercase ქართულს ყველა ბრაუზერში არ ცვლის */
     font-feature-settings: "case" on;
     font-size: 18px !important;
@@ -336,7 +340,7 @@ th {
 }
 
 body {
-    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif;
+    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI';
     /* 🌟 პირველ ადგილზე ვსვამთ NotoSansGeorgian */
     background-color: var(--bg-light);
     color: #333;
@@ -352,14 +356,14 @@ h6,
 input,
 select,
 textarea {
-    font-family: 'FiraGo-Medium', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
+    font-family: 'FiraGo-Medium', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI' !important;
     font-feature-settings: "case" on;
 }
 
 /* ღილაკები (და ჰედერის მენიუ, ზემოთ) — Noto Sans Georgian */
 .btn,
 button {
-    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
+    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI' !important;
     font-feature-settings: "case" on;
 }
 
@@ -370,7 +374,7 @@ button {
 
 /* 🌟 გლობალური ცვლილება სპეციალურად საიტის ყველა H2 სათაურისთვის */
 h2 {
-    font-family: 'FiraGo-Medium', sans-serif !important;
+    font-family: 'FiraGo-Medium', sans-serif, 'Segoe UI' !important;
     font-feature-settings: "case" on;
 }
 
@@ -787,7 +791,7 @@ ul {
 }
 
 .hero-content h1 {
-    font-family: 'FiraGO-SemiBold', sans-serif !important;
+    font-family: 'FiraGO-SemiBold', sans-serif, 'Segoe UI' !important;
     font-feature-settings: "case" on;
     white-space: normal !important;
     text-align: center !important;
@@ -796,7 +800,7 @@ ul {
 }
 
 .cursive-text {
-    font-family: 'FiraGO-MediumItalic', serif;
+    font-family: 'FiraGO-MediumItalic', serif, 'Segoe UI';
     font-style: italic;
     font-size: clamp(1.5rem, 4vw, 2.4rem);
     color: #e2d7b5;
@@ -863,7 +867,7 @@ ul {
 }
 
 .btn-outline {
-    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
+    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI' !important;
     border: 2px solid var(--gold);
     color: var(--gold);
 
@@ -901,7 +905,7 @@ ul {
 }
 
 .btn-card {
-    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
+    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI' !important;
 
     /* 🌟 ასიმეტრიული კორექცია: ზემოდან ვუმატებთ სივრცეს, ქვემოდან ვაკლებთ */
     padding-top: 16px !important;
@@ -985,7 +989,7 @@ ul {
         transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
 
     /* 🌟 ბაზისური ფონტი ბანერისთვის */
-    font-family: 'FiraGoBold', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif;
+    font-family: 'FiraGoBold', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI';
     font-feature-settings: "case" on
 }
 
@@ -1017,7 +1021,7 @@ ul {
     margin-bottom: 20px;
     font-weight: 700;
     color: var(--white) !important;
-    font-family: 'FiraGoBold', sans-serif !important;
+    font-family: 'FiraGoBold', sans-serif, 'Segoe UI' !important;
     /* 🌟 მივანიჭეთ ახალი მთავრული ფონტი */
     line-height: 1.2 !important;
     /* 🌟 აბალანსებს შიდა სიმაღლეს, რომ ტექსტი არ აცურდეს */
@@ -1028,12 +1032,12 @@ ul {
     margin-bottom: 30px;
     opacity: 0.95;
     color: #ffffff !important;
-    font-family: 'BPGglaho', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
+    font-family: 'BPGglaho', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI' !important;
 }
 
 /* ბანერის შიდა ღილაკი "ახალი ხართ აქ?" */
 .welcome-text-block .btn {
-    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
+    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI' !important;
     font-size: 16px !important;
 }
 
@@ -1085,7 +1089,7 @@ ul {
     font-weight: 700;
     color: var(--white) !important;
     line-height: 1;
-    font-family: 'FiraGo-Medium', sans-serif !important;
+    font-family: 'FiraGo-Medium', sans-serif, 'Segoe UI' !important;
 }
 
 .schedule-day {
@@ -1094,7 +1098,7 @@ ul {
     color: var(--white) !important;
     letter-spacing: 1px;
     opacity: 0.95;
-    font-family: 'FiraGo-Medium', sans-serif !important;
+    font-family: 'FiraGo-Medium', sans-serif, 'Segoe UI' !important;
 }
 
 .schedule-label {
@@ -1103,7 +1107,7 @@ ul {
     text-transform: uppercase;
     color: rgba(255, 255, 255, 0.75) !important;
     margin-top: 2px;
-    font-family: 'FiraGoBold', sans-serif !important;
+    font-family: 'FiraGoBold', sans-serif, 'Segoe UI' !important;
 }
 
 /* ==========================================================================
@@ -1607,7 +1611,7 @@ video {
 }
 
 .contact-heading {
-    font-family: 'FiraGoBold', sans-serif !important;
+    font-family: 'FiraGoBold', sans-serif, 'Segoe UI' !important;
     /* 🌟 მივანიჭეთ ახალი მთავრული ფონტი */
     font-size: clamp(1.8rem, 3.5vw, 2.6rem) !important;
     /* 🌟 ოდნავ დავაკორექტირეთ მაქსიმალური ზომა ფონტის სისქის გამო */
@@ -1727,7 +1731,7 @@ video {
 }
 
 .btn-contact-cta {
-    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
+    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI' !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -2406,7 +2410,7 @@ video {
     /* 📱 ეს ბლოკი უკვე 768px-მდე ეკრანებისაა. ადრე აქ „კომპიუტერის“ წესი და
        მასში ჩაბუდებული მეორე @media იდო — ერთ წესად გაერთიანდა, შედეგი იგივეა. */
     .hero-content h1 {
-        font-family: 'FiraGoBold', sans-serif !important;
+        font-family: 'FiraGoBold', sans-serif, 'Segoe UI' !important;
         font-size: clamp(1.6rem, 7vw, 2.2rem) !important;
         /* 🌟 ტელეფონისთვის შესაბამისი კომპაქტური ზომა */
         white-space: normal !important;
@@ -2935,7 +2939,7 @@ main section:not(.hero-section):not(.contact-section) .container {
 
 /* 🌟 გლობალურად ვცვლით მხოლოდ ფონტს, ზომებს კი ვუტოვებთ გვერდების მშობლიურ წესებს */
 h2 {
-    font-family: 'FiraGoBold', sans-serif !important;
+    font-family: 'FiraGoBold', sans-serif, 'Segoe UI' !important;
 
     /* ❌ აქედან სრულად ამოშლილია font-size და line-height მნიშვნელობები !important-ით, */
     /* რადგან ისინი უფუჭებდნენ შიდა გვერდების (მსახურებების) ბანერებს განლაგებას შუალედურ ეკრანებზე. */
@@ -2954,7 +2958,7 @@ h2 {
 }
 
 .safe-card h3 {
-    font-family: 'FiraGoBold', sans-serif !important;
+    font-family: 'FiraGoBold', sans-serif, 'Segoe UI' !important;
     font-size: clamp(1.4rem, 4vw, 2.2rem) !important;
     /* ფლუიდური ზომა */
     line-height: 1.25 !important;
@@ -3077,7 +3081,7 @@ h2 {
     padding: 6px 12px;
     border-radius: 4px;
     font-size: 0.75rem;
-    font-family: 'FiraGoBold', 'Montserrat', 'Noto Sans Georgian', sans-serif;
+    font-family: 'FiraGoBold', 'Montserrat', 'Noto Sans Georgian', sans-serif, 'Segoe UI';
     white-space: nowrap;
     opacity: 0;
     visibility: hidden;
@@ -3197,7 +3201,7 @@ h2 {
     padding: 36px clamp(26px, 3vw, 52px);
     color: var(--white);
 
-    font-family: 'FiraGoBold', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif;
+    font-family: 'FiraGoBold', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI';
     font-feature-settings: "case" on;
 
     /* ბანერის მსგავსად, სქროლზე ჩნდება */
@@ -3218,7 +3222,7 @@ h2 {
 /* ზედა წარწერა — ბანერის .subtitle-ის რიტმი, ოქროს აქცენტით */
 .ns-eyebrow {
     display: block;
-    font-family: 'FiraGOMediumItalic', sans-serif;
+    font-family: 'FiraGOMediumItalic', sans-serif, 'Segoe UI';
     font-size: 16px;
     letter-spacing: 2px;
     font-weight: 700;
@@ -3232,7 +3236,7 @@ h2 {
     margin: 0 0 20px;
     font-weight: 700;
     color: var(--white);
-    font-family: 'FiraGoBold', sans-serif !important;
+    font-family: 'FiraGoBold', sans-serif, 'Segoe UI' !important;
     line-height: 1.2;
 }
 
@@ -3267,7 +3271,7 @@ opacity: 1;
     font-size: 1rem;
     margin: 0 0 30px;
     color: rgba(255, 255, 255, 0.7);
-    font-family: 'BPGglaho', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
+    font-family: 'BPGglaho', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI' !important;
 }
 
 .ns-count {
@@ -3301,7 +3305,7 @@ opacity: 1;
     letter-spacing: 2px;
     text-transform: uppercase;
     color: rgba(255, 255, 255, 0.4);
-    font-family: 'BPGglaho', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
+    font-family: 'BPGglaho', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI' !important;
 }
 
 .ns-sep {
@@ -3314,7 +3318,7 @@ opacity: 1;
     margin: 26px 0 0;
     font-size: 0.95rem;
     color: rgba(255, 255, 255, 0.55);
-    font-family: 'BPGglaho', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
+    font-family: 'BPGglaho', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI' !important;
 }
 
 .next-service .ns-where i {
@@ -3648,7 +3652,7 @@ a.next-service .ns-where, .next-service a.ns-where {
         inset 0 1px 0 rgba(255, 255, 255, 0.18),
         0 24px 50px rgba(0, 0, 0, 0.35);
 
-    font-family: 'FiraGoBold', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif;
+    font-family: 'FiraGoBold', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI';
     font-feature-settings: "case" on;
 
     /* იგივე გამოჩენა სქროლზე, რაც ძველ ბანერს ჰქონდა (script.js §2) */
@@ -3980,7 +3984,7 @@ a.next-service .ns-where, .next-service a.ns-where {
 .verse-eyebrow,
 .prayer-eyebrow {
     display: block;
-    font-family: 'FiraGOMediumItalic', sans-serif;
+    font-family: 'FiraGOMediumItalic', sans-serif, 'Segoe UI';
     font-size: 16px;
     letter-spacing: 2px;
     font-weight: 700;
@@ -4063,7 +4067,7 @@ a.next-service .ns-where, .next-service a.ns-where {
     font-size: clamp(1.15rem, 2vw, 1.45rem);
     line-height: 1.75;
     color: var(--white);
-    font-family: 'BPGglaho', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif;
+    font-family: 'BPGglaho', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI';
 }
 
 /* გრძელი მუხლი: შრიფტი ოდნავ პატარავდება, სტრიქონები კი უფრო
@@ -4253,7 +4257,7 @@ a.next-service .ns-where, .next-service a.ns-where {
     border-radius: var(--radius-md);
     background: #fbfaf6;
     color: var(--dark-900);
-    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif;
+    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI';
     font-size: 0.98rem;
     line-height: 1.7;
     resize: vertical;
@@ -4319,7 +4323,7 @@ a.next-service .ns-where, .next-service a.ns-where {
        FiraGO-ში მხედრულს მთავრულით ცვლის და წარწერა კბევა. */
     /* !important გვჭირდება: style.css-ში გლობალური წესი ყველა ღილაკს
        FiraGo-Medium-ს აძალებს, აქ კი ბარათის ტექსტთან ერთიანობაა საჭირო. */
-    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
+    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI' !important;
     font-feature-settings: normal;
     font-size: 15px;
     font-weight: 600;
@@ -4644,7 +4648,7 @@ a.next-service .ns-where, .next-service a.ns-where {
 
 .event-promo-title {
     display: block;
-    font-family: 'FiraGoBold', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif;
+    font-family: 'FiraGoBold', 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI';
     font-size: clamp(1.4rem, 2.6vw, 1.9rem);
     line-height: 1.25;
     color: var(--dark-900);
@@ -4689,7 +4693,7 @@ a.next-service .ns-where, .next-service a.ns-where {
     cursor: pointer;
     background: var(--dark-900);
     color: var(--white);
-    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif;
+    font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI';
     font-size: 0.95rem;
     font-weight: 600;
     white-space: nowrap;
@@ -4866,24 +4870,24 @@ a.next-service .ns-where, .next-service a.ns-where {
 }
 
 .form-group { margin-bottom: 20px; text-align: left; }
-.form-group label { display: block; font-family: 'Montserrat', 'Noto Sans Georgian', sans-serif; font-size: 0.8rem; font-weight: 600; color: #aa954f; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
-.form-group input, .form-group textarea, .form-group select { width: 100%; padding: 12px; border: 1px solid #e1d8bf; border-radius: 4px; font-family: 'Montserrat', 'Noto Sans Georgian', sans-serif; font-size: 0.92rem; box-sizing: border-box; background: #fdfbf7; }
+.form-group label { display: block; font-family: 'Montserrat', 'Noto Sans Georgian', sans-serif, 'Segoe UI'; font-size: 0.8rem; font-weight: 600; color: #aa954f; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.form-group input, .form-group textarea, .form-group select { width: 100%; padding: 12px; border: 1px solid #e1d8bf; border-radius: 4px; font-family: 'Montserrat', 'Noto Sans Georgian', sans-serif, 'Segoe UI'; font-size: 0.92rem; box-sizing: border-box; background: #fdfbf7; }
 .form-group input:focus, .form-group textarea:focus, .form-group select:focus { outline: none; border-color: #aa954f; background: #ffffff; }
 .form-group .contact-combo { display: flex; flex-direction: column; gap: 8px; }
 /* ჩამოსაშლელი სია ჩვეულებრივი შრიფტით — საერთო წესი (FiraGo-Medium + მთავრული) მას მსხვილს და დიდასოიანს ხდიდა */
-.form-group select { font-family: 'Noto Sans Georgian', 'Montserrat', sans-serif !important; font-feature-settings: normal; font-weight: 400; color: #333; }
+.form-group select { font-family: 'Noto Sans Georgian', 'Montserrat', sans-serif, 'Segoe UI' !important; font-feature-settings: normal; font-weight: 400; color: #333; }
 
 .btn-modal-primary {
-    font-family: 'Noto Sans Georgian', sans-serif; font-weight: 700; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1.5px;
+    font-family: 'Noto Sans Georgian', sans-serif, 'Segoe UI'; font-weight: 700; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1.5px;
     padding: 16px 32px; background-color: #aa954f; color: #ffffff; border: none; border-radius: 50px; cursor: pointer;
     box-shadow: 0 10px 25px rgba(170, 149, 79, 0.25); display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; box-sizing: border-box; transition: all 0.3s ease;
 }
 .btn-modal-primary:hover { background-color: #8e7a3d; transform: translateY(-2px); box-shadow: 0 15px 30px rgba(170, 149, 79, 0.4); }
 
 .form-group.has-error input, .form-group.has-error textarea, .form-group.has-error select { border-color: #ea4335 !important; background-color: #fffaf9 !important; }
-.error-message { display: none; color: #ea4335; font-family: 'Montserrat', 'Noto Sans Georgian', sans-serif; font-size: 0.78rem; font-weight: 600; margin-top: 6px; align-items: center; gap: 6px; }
+.error-message { display: none; color: #ea4335; font-family: 'Montserrat', 'Noto Sans Georgian', sans-serif, 'Segoe UI'; font-size: 0.78rem; font-weight: 600; margin-top: 6px; align-items: center; gap: 6px; }
 
-.success-toast { display: none; background: #eef9f1; border: 1px solid #34a853; color: #1e4620; padding: 20px; border-radius: 8px; text-align: center; font-family: 'Montserrat', 'Noto Sans Georgian', sans-serif; }
+.success-toast { display: none; background: #eef9f1; border: 1px solid #34a853; color: #1e4620; padding: 20px; border-radius: 8px; text-align: center; font-family: 'Montserrat', 'Noto Sans Georgian', sans-serif, 'Segoe UI'; }
 .success-toast i { color: #34a853; font-size: 1.8rem; margin-bottom: 8px; display: block; }
 
 /* ==========================================================================
@@ -4954,7 +4958,7 @@ a.next-service .ns-where, .next-service a.ns-where {
 
 .install-eyebrow {
     display: block;
-    font-family: 'FiraGOMediumItalic', sans-serif;
+    font-family: 'FiraGOMediumItalic', sans-serif, 'Segoe UI';
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 2px;
@@ -5384,7 +5388,7 @@ a.next-service .ns-where, .next-service a.ns-where {
         cursor: pointer;
         color: rgba(255, 255, 255, 0.72);
         text-decoration: none !important;
-        font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif !important;
+        font-family: 'Noto Sans Georgian', 'NotoSansGeorgian', sans-serif, 'Segoe UI' !important;
         -webkit-tap-highlight-color: transparent;
         transition: color 0.25s ease, background 0.3s ease, transform 0.18s ease;
     }
@@ -5583,7 +5587,7 @@ a.next-service .ns-where, .next-service a.ns-where {
     border-radius: 10px;
     box-shadow: 0 14px 40px rgba(0, 0, 0, 0.18);
     padding: 6px;
-    font-family: 'Montserrat', 'Noto Sans Georgian', sans-serif;
+    font-family: 'Montserrat', 'Noto Sans Georgian', sans-serif, 'Segoe UI';
 }
 .mail-menu__addr {
     margin: 4px 10px 6px;
@@ -5603,7 +5607,7 @@ a.next-service .ns-where, .next-service a.ns-where {
     background: none;
     color: #222 !important;
     font: inherit;
-    font-family: 'Montserrat', 'Noto Sans Georgian', sans-serif !important;
+    font-family: 'Montserrat', 'Noto Sans Georgian', sans-serif, 'Segoe UI' !important;
     font-feature-settings: normal;
     font-size: 0.9rem;
     font-weight: 500;
