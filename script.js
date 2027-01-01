@@ -1916,3 +1916,23 @@ window.efcIsName = function (value, minLetters) {
     window.addEventListener('scroll', close, { passive: true });
     window.addEventListener('resize', close);
 })();
+
+// ──────────────────────────────────────────────
+// შემდეგი გვერდის წინასწარ ჩამოტვირთვა: საიტის ბმულზე მაუსის მიტანისას
+// (ან დაჭერის დაწყებისას) ბრაუზერი იმ გვერდის HTML-ს წინასწარ იღებს და
+// გადასვლა უფრო სწრაფია. prefetch და არა prerender განზრახ: გვერდის კოდი
+// არ ეშვება, ამიტომ Analytics-ში ზედმეტი ნახვა არ ითვლება.
+// ვისაც ეს არ შეუძლია (Safari, Firefox), იქ არაფერი იცვლება.
+// ──────────────────────────────────────────────
+(function () {
+    if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'))) return;
+    const rules = document.createElement('script');
+    rules.type = 'speculationrules';
+    rules.textContent = JSON.stringify({
+        prefetch: [{
+            where: { href_matches: ['/', { pathname: '/pages/*.html' }] },
+            eagerness: 'moderate'
+        }]
+    });
+    document.head.appendChild(rules);
+})();
