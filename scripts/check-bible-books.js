@@ -76,18 +76,41 @@ function checkLocal(p) {
   return problems;
 }
 
-async function checkRemote(p) {
+// holybible.ge ხანდახან წამიერად არ პასუხობს (fetch failed, HTTP 504).
+// ეს რიგის შეცდომა არ არის, ამიტომ: სამჯერ ვცდით, და თუ საიტი მაინც
+// დუმს — გაფრთხილებას ვწერთ, მაგრამ შემოწმებას არ ვაგდებთ. რიგის
+// რეალური განსხვავება ისევ აგდებს.
+const TRIES = 3;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function fetchNames(url) {
+  let lastErr;
+  for (let i = 1; i <= TRIES; i++) {
+    try {
+      const res = await fetch(url, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (efckutaisi.ge bible check)' },
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return ((await res.json()).bibleNames || []).slice(BOOK_OFFSET);
+    } catch (e) {
+      lastErr = e;
+      if (i < TRIES) await sleep(i * 10000);
+    }
+  }
+  throw lastErr;
+}
+
+async function checkRemote(p, warnings) {
   const problems = [];
   for (const version of versions()) {
     const url = API + '?w=' + (1 + BOOK_OFFSET) + '&t=1&m=0&s=&v1=&v2=&v3=&l1=&l2=&l3=&mv=' +
       encodeURIComponent(version) + '&language=geo&page=1';
     let names;
     try {
-      const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (efckutaisi.ge bible check)' } });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      names = ((await res.json()).bibleNames || []).slice(BOOK_OFFSET);
+      names = await fetchNames(url);
     } catch (e) {
-      problems.push(version + ': holybible.ge არ პასუხობს (' + e.message + ')');
+      warnings.push(version + ': holybible.ge არ პასუხობს ' + TRIES + ' ცდის შემდეგ (' + e.message + ')');
       continue;
     }
     const diff = [];
@@ -104,7 +127,15 @@ async function checkRemote(p) {
   const p = loadParser();
   const problems = checkLocal(p);
   if (!problems.length) console.log('✓ ყველა წიგნის ყველა ფორმა სწორ წიგნზე მიდის');
-  if (!process.argv.includes('--offline')) problems.push(...await checkRemote(p));
+  const warnings = [];
+  if (!process.argv.includes('--offline')) problems.push(...await checkRemote(p, warnings));
+
+  if (warnings.length) {
+    // ::warning:: GitHub-ში ყვითელ შენიშვნად ჩანს, მეილს არ აგზავნის.
+    for (const w of warnings) console.log('::warning title=holybible.ge::' + w);
+    const summary = process.env.GITHUB_STEP_SUMMARY;
+    if (summary) fs.appendFileSync(summary, '### holybible.ge (გაფრთხილება)\n\n```\n' + warnings.join('\n') + '\n```\n');
+  }
 
   if (problems.length) {
     console.error('\n✗ ბიბლიის ბმულები:\n  ' + problems.join('\n  '));
